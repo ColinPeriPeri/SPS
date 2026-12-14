@@ -5,22 +5,23 @@
 # tests/test_dependencies.py fails if anything else creeps back in.
 
 # --- Retrieval and generation ------------------------------------------------
-openai==1.40.0                   # Azure OpenAI: embeddings AND chat
-
-# openai 1.40.0 passes `proxies=` to httpx, which httpx 0.28 removed. Left
-# unpinned, the Azure client raises TypeError at construction before any request
-# is made. Lift this pin only together with an openai upgrade.
-httpx>=0.27,<0.28
+# openai 3.x brings its own HTTP library, httpx2 in place of httpx, and checks
+# Azure's certificate against the Windows certificate store (truststore) rather
+# than a bundled list; SSL_CERT_FILE, if set, still takes precedence. All of it
+# is pure Python: the native code installed is still jiter, pydantic-core and
+# numpy, at the builds below. Needs Python 3.11 or later.
+openai==3.68.0                   # Azure OpenAI: embeddings AND chat
 
 # openai declares `jiter<1`, so a fresh install takes the newest build. On a
 # managed Windows machine jiter 0.17.0's native DLL is blocked by Application
 # Control -- `import openai` then dies with "DLL load failed while importing
 # jiter: An Application Control policy has blocked this file", which reads like
 # a corrupt install rather than a policy decision, and takes every Azure call
-# with it. 0.16.0 loads on the same machine. lxml 6 failed the same way before
-# it left with python-docx. Verify with `python -c "from openai import AzureOpenAI"`
-# after any bump.
-jiter>=0.4.0,<0.17
+# with it. 0.16.0 loads on the same machine, and openai 3.68.0 needs at least
+# 0.16.0, so this is the one build that does both. lxml 6 failed the same way
+# before it left with python-docx. Verify with
+# `python -c "from openai import AzureOpenAI"` after any bump.
+jiter==0.16.0
 
 # Held below 2: 1.26 is the build known to load where Application Control runs,
 # and a numpy 2 wheel is new native code. Verify with `python -c "import numpy"`

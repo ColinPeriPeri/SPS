@@ -60,7 +60,7 @@ a smoke test that proves the install before any real data touches it.
 python -m pip install -r requirements.txt
 ```
 
-No torch, no CUDA, no model download — 24 packages, test runner included.
+No torch, no CUDA, no model download — 22 packages, test runner included.
 Verify before running anything:
 
 ```bash
@@ -70,11 +70,12 @@ python -c "from openai import AzureOpenAI; import numpy, openpyxl, pydantic"
 
 `pip check` must print `No broken requirements found.`, and the second line must
 print nothing at all. One pin exists purely to make that second line work on a
-managed Windows machine: **jiter below 0.17**, whose native DLL is blocked by
-Windows Application Control. It fails with *"An Application Control policy has
-blocked this file"*, which reads like a corrupt install rather than a policy
-decision — and takes every Azure call with it, since `openai` imports it. lxml 6
-failed the same way; it is no longer installed at all.
+managed Windows machine: **jiter 0.16.0**. The native DLL in jiter 0.17 is
+blocked by Windows Application Control. It fails with *"An Application Control
+policy has blocked this file"*, which reads like a corrupt install rather than a
+policy decision — and takes every Azure call with it, since `openai` imports it.
+openai 3.68.0 needs jiter 0.16.0 or later, so 0.16.0 is the one build known to
+satisfy both. lxml 6 failed the same way; it is no longer installed at all.
 
 Run the test suite:
 

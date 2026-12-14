@@ -56,7 +56,7 @@ that will tell you whether the shipped thresholds suit your deployment
 
 | Need | Check | Notes |
 |---|---|---|
-| Python 3.11 or 3.12 | `python --version` | Built and tested on 3.12.0. 3.13 is untested. |
+| Python 3.11 or 3.12 | `python --version` | Built and tested on 3.12.0. 3.10 and older cannot install the dependencies (openai's HTTP library needs 3.11); 3.13 is untested. |
 | Git | `git --version` | Or download the repo as a zip. |
 | Network to `pypi.org` | | That is the whole list. No model download, no PyTorch index. |
 | Your Azure OpenAI endpoint and keys | | **Required.** Two deployments: one chat, one embedding. There is no local encoder, so nothing resolves without these. See [step 5](#5-configure-env). |
@@ -106,7 +106,7 @@ full path.
 pip install -r requirements.txt
 ```
 
-24 packages, test runner included — no PyTorch, no model download. A minute or
+22 packages, test runner included — no PyTorch, no model download. A minute or
 so.
 
 ---
@@ -126,11 +126,11 @@ newest build of a dependency:
 
 | Pin | Without it |
 |---|---|
-| `jiter<0.17` | `import openai` dies with *"DLL load failed while importing jiter: An Application Control policy has blocked this file"* — and takes **every Azure call** with it, embeddings and chat alike |
+| `jiter==0.16.0` | `import openai` dies with *"DLL load failed while importing jiter: An Application Control policy has blocked this file"* — and takes **every Azure call** with it, embeddings and chat alike |
 
 It reads like a corrupt install rather than a policy decision, which is what
-makes it expensive to diagnose. If you hit it, you have a version above the pin:
-`pip install "jiter<0.17"`. (lxml 6 used to fail the same way; it is no longer
+makes it expensive to diagnose. If you hit it, you have a version other than the
+pin: `pip install "jiter==0.16.0"`. (lxml 6 used to fail the same way; it is no longer
 installed at all — Word documents are read with the standard library.)
 
 ---
@@ -534,6 +534,30 @@ but the first ticket on a large family after an export then spends that time.
 
 ---
 
+## Updating an existing install
+
+After taking a new version of the code, bring the environment up to date before
+the robots run again:
+
+```bat
+venv\Scripts\activate
+pip install -r requirements.txt
+pip check
+python -c "from openai import AzureOpenAI; import numpy, openpyxl, pydantic; print('OK')"
+python sps.py check
+```
+
+Expect the same as in steps 4 and 7. `pip install` adds and upgrades packages
+but never removes one, so a package a release stopped needing stays installed,
+unused. To drop those as well, rebuild instead: delete `venv\` (or `env\`) and
+redo steps 2 to 4.
+
+`python sps.py check` calls only the embedding deployment. The chat deployment
+is reached by a ticket, so finish with the smoke test in
+[step 8a](#8a-through-the-wrapper-uipath-actually-calls).
+
+---
+
 ## Exit codes
 
 The wrappers propagate these verbatim, so the UiPath state machine can branch
@@ -566,8 +590,9 @@ unambiguous.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `An Application Control policy has blocked this file` on `import openai` (via `jiter`) | jiter 0.17+ ships a native DLL your machine's policy blocks. **This kills every Azure call, embeddings and chat.** | `pip install "jiter<0.17"` |
-| `TypeError: Client.__init__() got an unexpected keyword argument 'proxies'` | httpx 0.28+ removed `proxies`, which openai 1.40.0 still passes | `pip install "httpx>=0.27,<0.28"` |
+| `An Application Control policy has blocked this file` on `import openai` (via `jiter`) | jiter 0.17+ ships a native DLL your machine's policy blocks. **This kills every Azure call, embeddings and chat.** | `pip install "jiter==0.16.0"` |
+| `No matching distribution found for httpx2` during `pip install` | Python 3.10 or older: openai 3.68.0's HTTP library needs 3.11 or later | Install Python 3.12 and recreate the environment ([step 2](#2-create-and-activate-the-virtual-environment)) |
+| `CERTIFICATE_VERIFY_FAILED` on Azure calls, embeddings or chat | openai 3.x checks Azure's certificate against the Windows certificate store, and a root it needs is not there — typically a TLS-inspecting proxy's | Have IT add that root to the Windows store, or set `SSL_CERT_FILE` to a PEM bundle that includes it, which takes precedence |
 | `Python interpreter not found` from a `.cmd` | No `venv\` or `env\` in the project root | Redo step 2, or set `SPS_PYTHON` to the interpreter's full path |
 | `pip` SSL errors on install | TLS interception | Point `pip` at your internal mirror via `PIP_INDEX_URL` — ask IT rather than disabling verification |
 | `INVALID_INPUT`, exit 0, `Reason` names the file | A `.pdf` / `.docx` / `.xls` was attached | Only `.csv`, `.xlsx` and `.xlsm` are accepted. This is deliberate: a wrong attachment is a business problem, faulted rather than retried |

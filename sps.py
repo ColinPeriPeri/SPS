@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import contextlib
 import csv
 import hashlib
 import json
@@ -3403,37 +3404,63 @@ class AzureOpenAIChatClient:
 
     def __init__(self, settings: LLMSettings | None = None, client=None) -> None:
         self.settings = settings or LLMSettings()
+        # Injected by the tests, and then theirs: used as given, never closed.
+        # Without one, each call opens its own (see _session).
         self._client = client
         # Flipped once a deployment rejects json_schema, so the fallback is
         # taken directly on subsequent calls instead of paying a failed
         # round-trip every time.
         self._structured_outputs_supported = True
 
-    @property
-    def client(self):
-        if self._client is None:
-            from openai import AsyncAzureOpenAI
+    def _new_client(self):
+        from openai import AsyncAzureOpenAI
 
-            missing = [
-                name
-                for name, value in (
-                    ("AZURE_OPENAI_ENDPOINT", self.settings.endpoint),
-                    ("AZURE_OPENAI_API_KEY", self.settings.api_key),
-                    ("AZURE_OPENAI_DEPLOYMENT", self.settings.deployment),
-                )
-                if not value
-            ]
-            if missing:
-                # Names only. Never the values -- this text reaches the ops log.
-                raise LLMError(f"Missing Azure OpenAI configuration: {', '.join(missing)}")
-
-            self._client = AsyncAzureOpenAI(
-                azure_endpoint=self.settings.endpoint,
-                api_key=self.settings.api_key,
-                api_version=self.settings.api_version,
-                timeout=self.settings.request_timeout,
+        missing = [
+            name
+            for name, value in (
+                ("AZURE_OPENAI_ENDPOINT", self.settings.endpoint),
+                ("AZURE_OPENAI_API_KEY", self.settings.api_key),
+                ("AZURE_OPENAI_DEPLOYMENT", self.settings.deployment),
             )
-        return self._client
+            if not value
+        ]
+        if missing:
+            # Names only. Never the values -- this text reaches the ops log.
+            raise LLMError(f"Missing Azure OpenAI configuration: {', '.join(missing)}")
+
+        return AsyncAzureOpenAI(
+            azure_endpoint=self.settings.endpoint,
+            api_key=self.settings.api_key,
+            api_version=self.settings.api_version,
+            timeout=self.settings.request_timeout,
+        )
+
+    @contextlib.asynccontextmanager
+    async def _session(self):
+        """An SDK client for one call, closed on the event loop that used it.
+
+        Each ticket is scored on an event loop of its own (asyncio.run), and the
+        SDK's connections belong to the loop that opened them. A client kept
+        between calls is closed by the garbage collector instead, on whatever
+        loop is running when it is collected -- in a bulk run, a later
+        ticket's. That fails, and asyncio logs "Task exception was never
+        retrieved" with a traceback. A ticket makes one call, two if the
+        deployment refuses structured outputs, so a client per call costs
+        nothing.
+        """
+        if self._client is not None:
+            yield self._client
+            return
+        client = self._new_client()
+        try:
+            yield client
+        finally:
+            try:
+                await client.close()
+            except Exception:
+                # Cleanup must not decide the outcome: the answer is already in
+                # hand, or the real failure is already on its way out.
+                logger.debug("Closing the Azure OpenAI client failed", exc_info=True)
 
     def _common(self) -> dict[str, Any]:
         return {
@@ -3448,11 +3475,18 @@ class AzureOpenAIChatClient:
         """Constrain the deployment to `model` and return a validated instance."""
         if self._structured_outputs_supported:
             try:
-                completion = await self.client.beta.chat.completions.parse(
-                    messages=list(messages),
-                    response_format=model,
-                    **self._common(),
-                )
+                async with self._session() as client:
+                    completions = client.chat.completions
+                    if not hasattr(completions, "parse"):
+                        # openai before 1.92 keeps `parse` under `beta`. The pin
+                        # is 3.68.0; this keeps a machine whose environment
+                        # predates it working until it is reinstalled.
+                        completions = client.beta.chat.completions
+                    completion = await completions.parse(
+                        messages=list(messages),
+                        response_format=model,
+                        **self._common(),
+                    )
             except Exception as exc:
                 if not _is_unsupported_schema_error(exc):
                     raise LLMError(f"Azure OpenAI request failed: {exc}") from exc
@@ -3478,11 +3512,12 @@ class AzureOpenAIChatClient:
 
     async def _complete_json_mode(self, messages: Sequence[dict[str, str]]) -> str:
         try:
-            response = await self.client.chat.completions.create(
-                messages=list(messages),
-                response_format={"type": "json_object"},
-                **self._common(),
-            )
+            async with self._session() as client:
+                response = await client.chat.completions.create(
+                    messages=list(messages),
+                    response_format={"type": "json_object"},
+                    **self._common(),
+                )
         except Exception as exc:
             raise LLMError(f"Azure OpenAI request failed: {exc}") from exc
         if not response.choices:
@@ -3499,8 +3534,12 @@ def _is_unsupported_schema_error(exc: Exception) -> bool:
     if isinstance(exc, (TypeError, NotImplementedError)):
         return True
     # A capability gap always names the feature; a timeout, reset connection or
-    # 5xx never does. That is the whole distinction -- keep it legible.
-    text = str(exc).lower()
+    # 5xx never does. That is the whole distinction -- keep it legible. The
+    # error body is read as well as the message: openai 3.x puts only the
+    # error's message in str(exc), where 1.x put the whole body, so a rejection
+    # that names response_format only in its `param` would otherwise be taken
+    # for an outage.
+    text = f"{exc} {getattr(exc, 'body', '')}".lower()
     markers = ("json_schema", "response_format", "structured output")
     return any(marker in text for marker in markers)
 

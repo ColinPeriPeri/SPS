@@ -32,27 +32,39 @@ class _Completion:
 
 
 class FakeAzure:
-    """Mimics the shape of the openai SDK surface the client actually touches."""
+    """Mimics the shape of the openai SDK surface the client actually touches.
 
-    def __init__(self, parse_result=None, parse_error=None, json_content=None):
+    openai 3.x's by default, where `parse` sits beside `create` on
+    chat.completions and nothing is read from `beta`. With beta_parse=True,
+    the shape before 1.92, where `parse` is only under `beta`.
+    """
+
+    def __init__(self, parse_result=None, parse_error=None, json_content=None, beta_parse=False):
         self.parse_calls = []
         self.create_calls = []
+        self.closed = 0
         outer = self
-
-        class _Parse:
-            async def parse(self, **kwargs):
-                outer.parse_calls.append(kwargs)
-                if parse_error is not None:
-                    raise parse_error
-                return _Completion(parse_result)
 
         class _Create:
             async def create(self, **kwargs):
                 outer.create_calls.append(kwargs)
                 return _Completion(_Message(content=json_content))
 
-        self.beta = type("B", (), {"chat": type("C", (), {"completions": _Parse()})()})()
-        self.chat = type("C", (), {"completions": _Create()})()
+        class _Completions(_Create):
+            async def parse(self, **kwargs):
+                outer.parse_calls.append(kwargs)
+                if parse_error is not None:
+                    raise parse_error
+                return _Completion(parse_result)
+
+        if beta_parse:
+            self.chat = type("C", (), {"completions": _Create()})()
+            self.beta = type("B", (), {"chat": type("C", (), {"completions": _Completions()})()})()
+        else:
+            self.chat = type("C", (), {"completions": _Completions()})()
+
+    async def close(self):
+        self.closed += 1
 
 
 def client(fake) -> AzureOpenAIChatClient:
@@ -150,6 +162,22 @@ async def test_a_real_outage_is_not_mistaken_for_a_capability_gap():
     assert fake.create_calls == []  # no pointless fallback attempt
 
 
+async def test_a_rejection_named_only_in_the_error_body_still_falls_back():
+    """openai 3.x puts only the error's message in str(exc); 1.x put the whole
+    body. A rejection whose message does not name the feature, but whose
+    `param` does, must still be read as a capability gap and not an outage."""
+
+    class BadRequest(Exception):
+        body = {"code": "BadRequest", "message": "Invalid value.", "param": "response_format"}
+
+    fake = FakeAzure(parse_error=BadRequest("Error code: 400 - Invalid value."),
+                     json_content=ASSESSMENT_JSON)
+    assessment = await client(fake).complete_model(MESSAGES, IntentAssessment)
+
+    assert assessment.scores[0].intent_match == 90
+    assert len(fake.create_calls) == 1
+
+
 async def test_fallback_output_is_still_schema_validated():
     fake = FakeAzure(
         parse_error=TypeError("json_schema not supported"),
@@ -159,6 +187,66 @@ async def test_fallback_output_is_still_schema_validated():
     )
     with pytest.raises(LLMError, match="did not match"):
         await client(fake).complete_model(MESSAGES, IntentAssessment)
+
+
+# ------------------------------------------------------- the SDK's surface
+
+
+async def test_an_install_older_than_the_pin_finds_parse_under_beta():
+    """openai before 1.92 has `parse` only under `beta`. requirements.txt pins
+    3.68.0, but a machine whose environment predates the pin must keep working
+    until it is reinstalled."""
+    fake = FakeAzure(parse_result=_Message(parsed=ASSESSMENT), beta_parse=True)
+
+    assert await client(fake).complete_model(MESSAGES, IntentAssessment) is ASSESSMENT
+    assert len(fake.parse_calls) == 1
+
+
+def _opened_clients(monkeypatch, **fake_kwargs) -> list:
+    """Stand in for the SDK's constructor and keep every client it builds."""
+    import openai
+
+    opened = []
+
+    def construct(**kwargs):
+        opened.append(FakeAzure(**fake_kwargs))
+        return opened[-1]
+
+    monkeypatch.setattr(openai, "AsyncAzureOpenAI", construct)
+    return opened
+
+
+async def test_each_call_closes_the_client_it_opened(monkeypatch):
+    """Each ticket runs on an event loop of its own, and the SDK's connections
+    belong to the loop that opened them. A client left open is closed later by
+    the garbage collector, on whatever loop is running then -- a later
+    ticket's, in a bulk run -- which fails and logs a traceback."""
+    opened = _opened_clients(monkeypatch, parse_result=_Message(parsed=ASSESSMENT))
+    engine = AzureOpenAIChatClient(settings=LLMSettings(
+        endpoint="https://x.openai.azure.com/", api_key="k", deployment="gpt-4o"))
+
+    await engine.complete_model(MESSAGES, IntentAssessment)
+    await engine.complete_model(MESSAGES, IntentAssessment)
+
+    assert [c.closed for c in opened] == [1, 1]
+
+
+async def test_the_client_is_closed_when_the_call_fails(monkeypatch):
+    opened = _opened_clients(monkeypatch, parse_error=ConnectionError("connection reset"))
+    engine = AzureOpenAIChatClient(settings=LLMSettings(
+        endpoint="https://x.openai.azure.com/", api_key="k", deployment="gpt-4o"))
+
+    with pytest.raises(LLMError, match="request failed"):
+        await engine.complete_model(MESSAGES, IntentAssessment)
+
+    assert [c.closed for c in opened] == [1]
+
+
+async def test_an_injected_client_is_never_closed():
+    """It belongs to whoever passed it in."""
+    fake = FakeAzure(parse_result=_Message(parsed=ASSESSMENT))
+    await client(fake).complete_model(MESSAGES, IntentAssessment)
+    assert fake.closed == 0
 
 
 # ------------------------------------------------------------------ schemas

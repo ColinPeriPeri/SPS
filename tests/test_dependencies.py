@@ -3,8 +3,8 @@
 Every package is one more thing that can fail to install, or be blocked, on a
 managed Windows machine: Application Control has already stopped two native
 DLLs here, jiter 0.17's and lxml 6's. So the code may import the standard
-library and four packages, and requirements.txt may list those four and the two
-pins they need, plus the test runner.
+library and four packages, and requirements.txt may list those four and the pin
+openai needs, plus the test runner.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = {"numpy", "openai", "openpyxl", "pydantic"}
-PINNED_FOR_OPENAI = {"httpx", "jiter"}
+PINNED_FOR_OPENAI = {"jiter"}
 TEST_RUNNER = {"pytest", "pytest-asyncio"}
 PROJECT = {"sps", "sps_prompts"}
 
