@@ -11,7 +11,8 @@ import os
 
 import pytest
 
-from sps import MAX_ATTEMPTS, LLMSettings
+# 0250 OUT OF SCOPE: from sps import MAX_ATTEMPTS, LLMSettings
+from sps import LLMSettings
 
 
 def test_settings_load_from_a_bare_environment(monkeypatch):
@@ -35,7 +36,7 @@ def test_inference_settings_are_deterministic_by_default():
     llm = LLMSettings()
     assert llm.temperature == 0.0
     assert llm.top_p == 0.1
-    assert llm.max_attempts == MAX_ATTEMPTS == 3
+    # 0250 OUT OF SCOPE: assert llm.max_attempts == MAX_ATTEMPTS == 3
 
 
 def test_environment_overrides_are_applied(monkeypatch):

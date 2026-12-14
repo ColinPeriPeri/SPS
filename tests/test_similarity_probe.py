@@ -365,8 +365,8 @@ def _fake_deployment(monkeypatch, near=0.70, unrelated=0.10):
     table = {
         sps.PROBLEM: at(1.0), sps.PARAPHRASE: at(0.80), sps.NEAR: at(near),
         sps.UNRELATED: at(unrelated),
-        sps.TIER2_QUERY: [0.0, 0.0, 1.0],
-        sps.STANDARD_RELEVANT: at(0.60, axis=2), sps.STANDARD_UNRELATED: at(0.20, axis=2),
+        # 0250 OUT OF SCOPE: sps.TIER2_QUERY: [0.0, 0.0, 1.0],
+        # 0250 OUT OF SCOPE: sps.STANDARD_RELEVANT: at(0.60, axis=2), sps.STANDARD_UNRELATED: at(0.20, axis=2),
     }
 
     class Fake:

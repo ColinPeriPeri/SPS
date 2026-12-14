@@ -4,16 +4,19 @@ Written immediately before the code was consolidated into two files, so it
 records what the pipeline did BEFORE that change, and asserts the consolidated
 code still does exactly the same.
 
-Only Azure is faked. The intent scorer, the Actor/Judge loop, both
-deterministic gates, every prompt builder, the workbook writers and the Tier-2
-cache all run for real. The fake client scores deterministically from token
-overlap, so the same inputs always reach the same branches.
+Only Azure is faked. The intent scorer, the deterministic gates, every prompt
+builder and the workbook writers all run for real. The fake client scores
+deterministically from token overlap, so the same inputs always reach the
+same branches.
 
 What is pinned:
-  * every cell of the bulk sheet, for history-only and Tier-2 runs
+  * every cell of the bulk sheet, for history-only runs
   * every cell of output.xlsx and status.xlsx for a resolved and a refused ticket
   * every message sent to the model, byte for byte
-  * the chunks the .docx reader produces from the three sample standards
+
+0250 OUT OF SCOPE: a Tier-2 bulk run and the .docx reader's chunks were pinned
+too. Those tests are commented out below; their captures, bulk_tier2 and
+docx_chunks, stay in golden.json for when they come back.
 
 To re-capture after an INTENDED behaviour change -- never to make a red test
 green -- run with SPS_GOLDEN_CAPTURE=1 and review the diff of golden.json.
@@ -32,8 +35,9 @@ import pytest
 
 import sps as bulk
 import sps as resolver
-from sps import parse_docx
-from sps import ActorDraft, IntentAssessment, JudgeVerdict
+# 0250 OUT OF SCOPE: from sps import parse_docx
+# 0250 OUT OF SCOPE: from sps import ActorDraft, IntentAssessment, JudgeVerdict
+from sps import IntentAssessment
 
 GOLDEN = Path(__file__).parent / "golden" / "golden.json"
 SAMPLES = Path(__file__).resolve().parent.parent / "samples"
@@ -43,7 +47,7 @@ CAPTURE = os.environ.get("SPS_GOLDEN_CAPTURE") == "1"
 # looked up. Everything else in this file is layout-independent.
 CHAT_CLIENT_TARGET = "sps.AzureOpenAIChatClient"
 
-TIER2_CODE = "RC-EQUIV"
+# 0250 OUT OF SCOPE: TIER2_CODE = "RC-EQUIV"
 # Columns whose values legitimately differ between runs.
 VOLATILE = {"Execution_Timestamp", "Duration_Seconds"}
 
@@ -82,23 +86,25 @@ class FakeChatClient:
                 ],
             )
 
-        if model is ActorDraft:
-            label = re.search(r"\[([^\]]+\.docx[^\]]*)\]", user)
-            cite = label.group(1) if label else "the extracts"
-            # A first draft that the deterministic gate must reject, then a
-            # clean rewrite once the critique is in the prompt -- so the
-            # gate, the critique wording and the retry prompt are all pinned.
-            if "YOUR PREVIOUS DRAFT WAS REJECTED" not in user:
-                recommendation = "1. See the feedback in the attachment. 2. Grind out the seam."
-            else:
-                recommendation = "1. Grind out the cracked seam to sound metal, then re-weld."
-            return ActorDraft(
-                recommendation=recommendation,
-                justification=f"Historical records yielded no resolution. Per {cite}.",
-            )
-
-        if model is JudgeVerdict:
-            return JudgeVerdict(status="PASS")
+        # 0250 OUT OF SCOPE: the Tier-2 Actor's and Judge's scripted answers.
+        # if model is ActorDraft:
+        #     label = re.search(r"\[([^\]]+\.docx[^\]]*)\]", user)
+        #     cite = label.group(1) if label else "the extracts"
+        #     # A first draft that the deterministic gate must reject, then a
+        #     # clean rewrite once the critique is in the prompt -- so the
+        #     # gate, the critique wording and the retry prompt are all pinned.
+        #     if "YOUR PREVIOUS DRAFT WAS REJECTED" not in user:
+        #         recommendation = "1. See the feedback in the attachment. 2. Grind out the seam."
+        #     else:
+        #         recommendation = "1. Grind out the cracked seam to sound metal, then re-weld."
+        #     return ActorDraft(
+        #         recommendation=recommendation,
+        #         justification=f"Historical records yielded no resolution. Per {cite}.",
+        #     )
+        #
+        # if model is JudgeVerdict:
+        #     return JudgeVerdict(status="PASS")
+        # END 0250 OUT OF SCOPE
 
         raise AssertionError(f"unexpected schema {model.__name__}")
 
@@ -134,18 +140,20 @@ def _scrub(value, tmp: Path):
     return value
 
 
-def _write_tickets(path: Path, source: Path, reason_code: str = "") -> Path:
-    with open(source, newline="", encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    columns = list(rows[0]) + (["Problem_Reason_Code"] if reason_code else [])
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=columns)
-        writer.writeheader()
-        for row in rows:
-            if reason_code:
-                row["Problem_Reason_Code"] = reason_code
-            writer.writerow(row)
-    return path
+# 0250 OUT OF SCOPE: the ticket writer that added the reason code the Tier-2 run needed.
+# def _write_tickets(path: Path, source: Path, reason_code: str = "") -> Path:
+#     with open(source, newline="", encoding="utf-8") as fh:
+#         rows = list(csv.DictReader(fh))
+#     columns = list(rows[0]) + (["Problem_Reason_Code"] if reason_code else [])
+#     with open(path, "w", newline="", encoding="utf-8") as fh:
+#         writer = csv.DictWriter(fh, fieldnames=columns)
+#         writer.writeheader()
+#         for row in rows:
+#             if reason_code:
+#                 row["Problem_Reason_Code"] = reason_code
+#             writer.writerow(row)
+#     return path
+# END 0250 OUT OF SCOPE
 
 
 @pytest.fixture
@@ -155,9 +163,11 @@ def fake_model(monkeypatch):
     return log
 
 
-@pytest.fixture
-def no_tier2(monkeypatch):
-    monkeypatch.delenv("SPS_TIER2_REASON_CODES", raising=False)
+# 0250 OUT OF SCOPE: the fixture that kept Tier 2 off; the tests below no longer take it.
+# @pytest.fixture
+# def no_tier2(monkeypatch):
+#     monkeypatch.delenv("SPS_TIER2_REASON_CODES", raising=False)
+# END 0250 OUT OF SCOPE
 
 
 def _capture_or_compare(key: str, actual) -> None:
@@ -182,7 +192,7 @@ def _capture_or_compare(key: str, actual) -> None:
         ("boilerplate_history_only", "boilerplate_tickets.csv", "boilerplate_history.csv"),
     ],
 )
-def test_history_only_bulk_run(case, tickets, history, tmp_path, azure_embeddings, fake_model, no_tier2):
+def test_history_only_bulk_run(case, tickets, history, tmp_path, azure_embeddings, fake_model):
     out = tmp_path / "results.xlsx"
     bulk.bulk_main([
         "--tickets", str(SAMPLES / tickets),
@@ -192,30 +202,32 @@ def test_history_only_bulk_run(case, tickets, history, tmp_path, azure_embedding
     _capture_or_compare(case, _scrub({"sheet": _read_sheet(out), "calls": fake_model}, tmp_path))
 
 
-def test_tier2_bulk_run(tmp_path, azure_embeddings, fake_model, monkeypatch):
-    """Unknown parts fall through to the standards, gated on reason code."""
-    monkeypatch.setenv("SPS_TIER2_REASON_CODES", TIER2_CODE)
-    docs = tmp_path / "0250"
-    docs.mkdir()
-    for doc in sorted((SAMPLES / "0250_docs").glob("*.docx")):
-        shutil.copy(doc, docs / doc.name)
-
-    tickets = _write_tickets(tmp_path / "tickets.csv", SAMPLES / "bulk_tickets.csv", TIER2_CODE)
-    out = tmp_path / "results.xlsx"
-    bulk.bulk_main([
-        "--tickets", str(tickets),
-        "--history", str(SAMPLES / "sample_history.csv"),
-        "--output", str(out),
-        "--docs-dir", str(docs),
-        # Low enough that the fake embedder's token-overlap scores clear it,
-        # so the Tier-2 Actor/Judge loop actually runs rather than gating out.
-        "--tier2-threshold", "0.05",
-    ])
-    _capture_or_compare("bulk_tier2", _scrub({"sheet": _read_sheet(out), "calls": fake_model}, tmp_path))
+# 0250 OUT OF SCOPE: the pinned Tier-2 bulk run.
+# def test_tier2_bulk_run(tmp_path, azure_embeddings, fake_model, monkeypatch):
+#     """Unknown parts fall through to the standards, gated on reason code."""
+#     monkeypatch.setenv("SPS_TIER2_REASON_CODES", TIER2_CODE)
+#     docs = tmp_path / "0250"
+#     docs.mkdir()
+#     for doc in sorted((SAMPLES / "0250_docs").glob("*.docx")):
+#         shutil.copy(doc, docs / doc.name)
+#
+#     tickets = _write_tickets(tmp_path / "tickets.csv", SAMPLES / "bulk_tickets.csv", TIER2_CODE)
+#     out = tmp_path / "results.xlsx"
+#     bulk.bulk_main([
+#         "--tickets", str(tickets),
+#         "--history", str(SAMPLES / "sample_history.csv"),
+#         "--output", str(out),
+#         "--docs-dir", str(docs),
+#         # Low enough that the fake embedder's token-overlap scores clear it,
+#         # so the Tier-2 Actor/Judge loop actually runs rather than gating out.
+#         "--tier2-threshold", "0.05",
+#     ])
+#     _capture_or_compare("bulk_tier2", _scrub({"sheet": _read_sheet(out), "calls": fake_model}, tmp_path))
+# END 0250 OUT OF SCOPE
 
 
 @pytest.mark.parametrize("case, row_index", [("resolver_first_ticket", 0), ("resolver_unknown_part", 4)])
-def test_single_ticket_workbooks(case, row_index, tmp_path, azure_embeddings, fake_model, no_tier2):
+def test_single_ticket_workbooks(case, row_index, tmp_path, azure_embeddings, fake_model):
     """output.xlsx and status.xlsx exactly as the robot reads them."""
     with open(SAMPLES / "bulk_tickets.csv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
@@ -240,16 +252,18 @@ def test_single_ticket_workbooks(case, row_index, tmp_path, azure_embeddings, fa
     _capture_or_compare(case, _scrub(captured, tmp_path))
 
 
-def test_docx_reader_chunks():
-    """The chunks the .docx reader produces from the three sample standards.
-
-    Captured from python-docx so the stdlib reader that replaces it can be held
-    to exactly the same output."""
-    chunks = []
-    for doc in sorted((SAMPLES / "0250_docs").glob("*.docx")):
-        chunks += [
-            {"document": c.document, "section": c.section, "text": c.text}
-            for c in parse_docx(doc)
-        ]
-    assert chunks, "no sample .docx parsed"
-    _capture_or_compare("docx_chunks", chunks)
+# 0250 OUT OF SCOPE: the pinned .docx reader chunks.
+# def test_docx_reader_chunks():
+#     """The chunks the .docx reader produces from the three sample standards.
+#
+#     Captured from python-docx so the stdlib reader that replaces it can be held
+#     to exactly the same output."""
+#     chunks = []
+#     for doc in sorted((SAMPLES / "0250_docs").glob("*.docx")):
+#         chunks += [
+#             {"document": c.document, "section": c.section, "text": c.text}
+#             for c in parse_docx(doc)
+#         ]
+#     assert chunks, "no sample .docx parsed"
+#     _capture_or_compare("docx_chunks", chunks)
+# END 0250 OUT OF SCOPE

@@ -1,5 +1,11 @@
 # 0250 engineering standards — put the real documents here
 
+> **0250 is no longer part of the scope.** Tier 2, which read this folder, is
+> commented out in the code, so nothing reads it now. The notes below are
+> commented out in the source of this file.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): this folder's notes.
+
 This folder is the Tier-2 corpus. The resolver reads it when the historical SPS
 records produce no usable resolution, and answers from these standards instead.
 
@@ -18,7 +24,6 @@ cache in milliseconds.
 data/0250_docs/
 ├── 0250-Weld-Standards.docx
 ├── 0250-Packaging-Standards.docx
-├── 0250_cache_local.npz      ← written automatically, safe to delete
 └── 0250_cache_azure.npz      ← written automatically, safe to delete
 ```
 
@@ -43,17 +48,14 @@ data/0250_docs/
 
 `TIER2_AZURE_THRESHOLD` is **0.35, and has never been measured** — it was
 derived from the Tier-1 Azure figure, itself a guess, scaled by a ratio measured
-on the now-disabled local encoder. It is the number that actually gates your
+on a local encoder that has since been removed. It is the number that gates your
 runs.
 
-`TIER2_LOCAL_THRESHOLD` (0.62) *was* measured, against the three-document demo
-corpus in `samples/0250_docs/`, but it belongs to the local encoder and is
-dormant.
-
-**Measure before trusting either.** A larger corpus has more chances for an
+**Measure before trusting it.** A larger corpus has more chances for an
 irrelevant section to score highly, so the top score for an uncovered defect
-rises with corpus size — on the demo set it peaked at 0.5944 against a 0.62
-gate, leaving only 0.026 of headroom. `python -m scripts.verify_embedder` gives
-a first reading against your own deployment in seconds.
+rises with corpus size. `python sps.py check` gives a first reading against
+your own deployment in seconds.
 
-`scripts/run_eval_batch.py` reports `Tier2_Score` on every row for exactly this.
+`python sps.py eval` (or `scripts\run_eval.cmd`) reports `Tier2_Score` on every
+row for exactly this.
+END 0250 OUT OF SCOPE -->

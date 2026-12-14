@@ -141,16 +141,33 @@ def test_structural_delimiters_stay_distinct():
     assert len(variants) == 4
 
 
-def test_a_blank_part_number_falls_through_to_tier_two(tmp_path, passing_llm, monkeypatch):
-    """It used to be terminal. Tier 1 filters history by exact part so it still
-    cannot run, but Tier 2 searches standards by defect text and never looks at
-    the part number -- so the ticket is no longer dead, it is Tier 2's."""
-    monkeypatch.setenv("SPS_TIER2_REASON_CODES", "RC-1")
-    _, out = run_cli(tmp_path, part="")
+# 0250 OUT OF SCOPE: the test that a blank part number fell through to Tier 2.
+# def test_a_blank_part_number_falls_through_to_tier_two(tmp_path, passing_llm, monkeypatch):
+#     """It used to be terminal. Tier 1 filters history by exact part so it still
+#     cannot run, but Tier 2 searches standards by defect text and never looks at
+#     the part number -- so the ticket is no longer dead, it is Tier 2's."""
+#     monkeypatch.setenv("SPS_TIER2_REASON_CODES", "RC-1")
+#     _, out = run_cli(tmp_path, part="")
+#
+#     status = read_sheet(out / "status.xlsx")[0]
+#     assert status["Status_Code"] != "INVALID_INPUT"
+#     assert "part number" in status["Reason"].casefold()
+# END 0250 OUT OF SCOPE
 
+
+def test_a_blank_part_number_has_nothing_to_search(tmp_path, passing_llm):
+    """With Tier 2 out of scope nothing can search without a part number, so
+    the run concludes as it did whenever Tier 2 was skipped: NO_MATCHES, the
+    reason in words, and nothing about Tier 2."""
+    code, out = run_cli(tmp_path, part="")
+
+    assert code == resolver.EXIT_OK
     status = read_sheet(out / "status.xlsx")[0]
-    assert status["Status_Code"] != "INVALID_INPUT"
-    assert "part number" in status["Reason"].casefold()
+    assert status["Status_Code"] == "NO_MATCHES"
+    assert status["Reason"] == "Part number is missing or blank."
+    assert read_sheet(out / "output.xlsx")[0]["Justification"] == (
+        "No part number was supplied, so the part's own history could not be searched."
+    )
 
 
 def test_a_blank_problem_description_is_still_terminal(tmp_path, passing_llm):
@@ -164,9 +181,8 @@ def test_a_blank_problem_description_is_still_terminal(tmp_path, passing_llm):
 def test_validation_runs_before_anything_expensive(tmp_path, monkeypatch):
     """A malformed ticket must not load a model or scan the history."""
     called = []
-    # A blank DESCRIPTION, not a blank part number: a blank part now falls
-    # through to Tier 2 rather than stopping, so it no longer demonstrates the
-    # early gate. A blank description is still terminal and still cheap.
+    # A blank DESCRIPTION: terminal before anything is opened, and cheap.
+    # (0250 OUT OF SCOPE: a blank part number used to fall through to Tier 2.)
     monkeypatch.setattr(
         resolver, "read_ticket", lambda p: {"Part_Number": PART, "Problem_Description": ""}
     )
@@ -317,16 +333,18 @@ def test_stats_distinguish_no_history_from_no_similarity(tmp_path):
 # ------------------------------------------------------------- CLI workbooks
 
 
-class _Draft:
-    recommendation = "1. Rework the weld seam.\n2. Re-inspect before shipment."
-    justification = "Drawn from SPS-1001 for this part."
-
-
-class _Outcome:
-    succeeded = True
-    draft = _Draft()
-    infrastructure_failure = False
-    failure_reason = ""
+# 0250 OUT OF SCOPE: the Actor/Judge loop's stubbed outcome.
+# class _Draft:
+#     recommendation = "1. Rework the weld seam.\n2. Re-inspect before shipment."
+#     justification = "Drawn from SPS-1001 for this part."
+#
+#
+# class _Outcome:
+#     succeeded = True
+#     draft = _Draft()
+#     infrastructure_failure = False
+#     failure_reason = ""
+# END 0250 OUT OF SCOPE
 
 
 # What the stubbed intent scorer awards the top candidate. Comfortably above
@@ -341,18 +359,20 @@ def passing_llm(monkeypatch):
 
     Tier 1 no longer drafts anything: it scores intent and, above the gate,
     sends the matched record's solution unchanged. So what makes a run succeed
-    here is a high intent score, not a draft. The loop is still stubbed because
-    Tier 2 uses it.
+    here is a high intent score, not a draft. (0250 OUT OF SCOPE: the
+    Actor/Judge loop it also stubbed for Tier 2 is commented out.)
     """
-    class Loop:
-        def __init__(self, *a, **k):
-            pass
-
-        async def run(self, ticket, candidates):
-            return _Outcome()
-
-        async def run_grounded(self, ticket, grounding):
-            return _Outcome()
+    # 0250 OUT OF SCOPE: the stub of the Actor/Judge loop.
+    # class Loop:
+    #     def __init__(self, *a, **k):
+    #         pass
+    #
+    #     async def run(self, ticket, candidates):
+    #         return _Outcome()
+    #
+    #     async def run_grounded(self, ticket, grounding):
+    #         return _Outcome()
+    # END 0250 OUT OF SCOPE
 
     async def fake_score_intent(client, ticket, candidates):
         from sps import IntentOutcome, ScoredCandidate
@@ -369,7 +389,7 @@ def passing_llm(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("sps.ActorCriticLoop", Loop)
+    # 0250 OUT OF SCOPE: monkeypatch.setattr("sps.ActorCriticLoop", Loop)
     monkeypatch.setattr("sps.AzureOpenAIChatClient", lambda *a, **k: object())
     monkeypatch.setattr("sps.score_intent", fake_score_intent)
 
@@ -412,8 +432,8 @@ def test_success_writes_both_workbooks(tmp_path, passing_llm):
         "Closest_Matching_Solution", "Cascade_Warnings", "Solution_Rank",
         "Historical_SPS_ID", "Historical_Part_Number", "Historical_Problem_Description",
         "Intent_Match_Percent", "Similarity_Percent", "Historical_Solution",
-        "Standard_Document", "Standard_Section", "Standard_Section_Text",
-        "Standard_Match_Percent",
+        # 0250 OUT OF SCOPE: "Standard_Document", "Standard_Section", "Standard_Section_Text",
+        # 0250 OUT OF SCOPE: "Standard_Match_Percent",
     ]
     assert result[0]["Part_Number"] == PART
     assert result[0]["Referenced_Sources"] == "SPS-1001"
@@ -540,13 +560,11 @@ def test_an_infrastructure_fault_leaves_no_result_row(tmp_path, monkeypatch, pas
 
 def test_status_codes_cover_each_outcome(tmp_path, passing_llm):
     cases = [
-        # A blank part number is no longer INVALID_INPUT: Tier 1 cannot run
-        # without it, but Tier 2 does not need it, so the ticket falls through
-        # and reports what Tier 2 made of it.
+        # A blank part number is not INVALID_INPUT: it ends as NO_MATCHES, since
+        # nothing can be searched without it (see the test above).
         (dict(problem=""), "INVALID_INPUT"),
         (dict(problem="short"), "INVALID_INPUT"),
-        # With no 0250 corpus loaded, Tier 2 retrieves nothing and the code
-        # is Tier 1's own -- identical to the behaviour before Tier 2 existed.
+        # An unknown part: there is nothing to retrieve.
         (dict(part="0099-99999"), "NO_MATCHES"),
         (dict(rows=[row("SPS-1001", problem=NEAR_PROBLEM)], threshold=0.99),
          "BELOW_CONFIDENCE_THRESHOLD"),

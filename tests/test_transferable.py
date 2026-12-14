@@ -13,7 +13,7 @@ import pytest
 
 from sps import (
     KNOWN_TRACKING_PREFIXES,
-    critique_for,
+    # 0250 OUT OF SCOPE: critique_for,
     untransferable_references,
 )
 
@@ -155,20 +155,22 @@ def test_empty_text_is_clean():
     assert untransferable_references(None) == []
 
 
-def test_the_critique_names_what_to_remove_and_why():
-    """It is handed to the Actor, so it has to be actionable."""
-    critique = critique_for(untransferable_references(LIVE_B))
-
-    assert "ESW#20033465" in critique
-    # The instruction that matters: the Actor has just been told by CHECK 1 that
-    # anything from the source is fine, so this has to say otherwise.
-    assert "does not make these transferable" in critique
-    assert "Solution not found." in critique
-
-
-def test_the_critique_offers_abstention_as_the_way_out():
-    critique = critique_for(untransferable_references(LIVE_A))
-    assert "no action the supplier could actually perform" in critique
+# 0250 OUT OF SCOPE: the tests of critique_for, which wrote the Actor's rewrite instructions.
+# def test_the_critique_names_what_to_remove_and_why():
+#     """It is handed to the Actor, so it has to be actionable."""
+#     critique = critique_for(untransferable_references(LIVE_B))
+#
+#     assert "ESW#20033465" in critique
+#     # The instruction that matters: the Actor has just been told by CHECK 1 that
+#     # anything from the source is fine, so this has to say otherwise.
+#     assert "does not make these transferable" in critique
+#     assert "Solution not found." in critique
+#
+#
+# def test_the_critique_offers_abstention_as_the_way_out():
+#     critique = critique_for(untransferable_references(LIVE_A))
+#     assert "no action the supplier could actually perform" in critique
+# END 0250 OUT OF SCOPE
 
 
 def test_one_fragment_is_reported_once_under_its_best_category():
@@ -260,29 +262,31 @@ def test_the_instrument_list_is_extendable():
     assert "request" not in INTERNAL_ACTION_VERBS
 
 
-def test_the_critique_gives_the_rephrasing_not_only_the_rejection():
-    from sps import misattributed_actions
-
-    critique = critique_for([], misattributed_actions(NTK_RECOMMENDATION))
-
-    assert "cannot grant them" in critique
-    assert "An ESW has been requested" in critique, "show the required wording"
-    assert "internal engineer's own note" in critique, "explain why it read that way"
-
-
-def test_both_kinds_arrive_in_one_critique():
-    """A draft with both problems is rewritten once, not twice -- it only gets
-    three attempts."""
-    from sps import misattributed_actions
-
-    combined = "1. Issue an ESW.\n2. Per discussed, see the attachment."
-    critique = critique_for(
-        untransferable_references(combined), misattributed_actions(combined)
-    )
-
-    assert "attachment" in critique.lower()
-    assert "Issue an ESW" in critique
-    assert critique.count("Solution not found.") == 1, "one way out, stated once"
+# 0250 OUT OF SCOPE: the tests of critique_for, which wrote the Actor's rewrite instructions.
+# def test_the_critique_gives_the_rephrasing_not_only_the_rejection():
+#     from sps import misattributed_actions
+#
+#     critique = critique_for([], misattributed_actions(NTK_RECOMMENDATION))
+#
+#     assert "cannot grant them" in critique
+#     assert "An ESW has been requested" in critique, "show the required wording"
+#     assert "internal engineer's own note" in critique, "explain why it read that way"
+#
+#
+# def test_both_kinds_arrive_in_one_critique():
+#     """A draft with both problems is rewritten once, not twice -- it only gets
+#     three attempts."""
+#     from sps import misattributed_actions
+#
+#     combined = "1. Issue an ESW.\n2. Per discussed, see the attachment."
+#     critique = critique_for(
+#         untransferable_references(combined), misattributed_actions(combined)
+#     )
+#
+#     assert "attachment" in critique.lower()
+#     assert "Issue an ESW" in critique
+#     assert critique.count("Solution not found.") == 1, "one way out, stated once"
+# END 0250 OUT OF SCOPE
 
 
 @pytest.mark.parametrize(

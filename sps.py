@@ -16,13 +16,13 @@ Sections run in the order a ticket passes through them:
   Reading .csv and .xlsx
   LLM response schemas
   Embedding
-  Tier 2: reading the 0250 .docx standards
-  Tier 2: the standards vector cache
+  Tier 2: reading the 0250 .docx standards    (commented out: 0250 out of scope)
+  Tier 2: the standards vector cache          (commented out: 0250 out of scope)
   Tier 1: history retrieval
   The Azure OpenAI chat client
   The deterministic gates
   Tier 1: intent scoring
-  The Actor/Judge loop
+  The Actor/Judge loop                        (commented out: 0250 out of scope)
   Building results
   Writing workbooks
   Command: resolve
@@ -30,6 +30,14 @@ Sections run in the order a ticket passes through them:
   Command: eval
   Command: ingest
   Command: check
+
+0250 OUT OF SCOPE. Tier 2 -- answering from the 0250 engineering standards,
+through the Actor/Judge loop, when the history had nothing usable -- is no
+longer part of the scope. Its code is commented out, not deleted: each block
+opens with "# 0250 OUT OF SCOPE" and closes with "# END 0250 OUT OF SCOPE",
+and a single line carries the same prefix. Where a live line had to change,
+the original stays above its replacement under the same marker. Uncommenting
+every such block, and dropping the replacements, restores Tier 2.
 """
 
 from __future__ import annotations
@@ -61,8 +69,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from sps_prompts import (
     build_intent_messages,
-    build_tier2_actor_messages,
-    build_tier2_judge_messages,
+    # 0250 OUT OF SCOPE: build_tier2_actor_messages,
+    # 0250 OUT OF SCOPE: build_tier2_judge_messages,
     SOLUTION_NOT_FOUND,
 )
 
@@ -341,7 +349,7 @@ PERCENT_NOISE = 1e-6
 # output.xlsx, so a human reviewer can weigh a precedent-backed answer
 # differently from one derived from a written standard.
 SOURCE_HISTORICAL = "HISTORICAL_DATA"
-SOURCE_DOCUMENTATION = "0250_DOCUMENTATION"
+# 0250 OUT OF SCOPE: SOURCE_DOCUMENTATION = "0250_DOCUMENTATION"
 # The run concluded, and the conclusion was that neither tier had an answer.
 # Distinct from a blank cell, which would read as "this field was not filled in".
 SOURCE_NONE = "NONE"
@@ -375,9 +383,11 @@ class PipelineResult:
     # which no record backs, and on the no-recommendation row, which took none.
     record: Candidate | None = None
     intent_match: float = 0.0
-    # The 0250 sections a Tier-2 answer was drawn from, best first, as
-    # ScoredChunks; they fill the Standard_* columns. Empty on every other row.
-    sections: tuple = ()
+    # 0250 OUT OF SCOPE: the 0250 sections behind a Tier-2 answer.
+    # # The 0250 sections a Tier-2 answer was drawn from, best first, as
+    # # ScoredChunks; they fill the Standard_* columns. Empty on every other row.
+    # sections: tuple = ()
+    # END 0250 OUT OF SCOPE
     # Operational signals only, never written to output.xlsx. They let the
     # caller separate a dependency outage, which is worth retrying, from a
     # legitimate refusal, which is not.
@@ -404,7 +414,7 @@ class PipelineResult:
 # under "Tier 1: history retrieval" -- because it is a property of the
 # embedding model's scoring distribution, not of the process configuration.
 
-MAX_ATTEMPTS = 3  # 1 initial draft + 2 refinement retries
+# 0250 OUT OF SCOPE: MAX_ATTEMPTS = 3  # 1 initial draft + 2 refinement retries
 
 # Defaults are module constants rather than class attributes: with
 # @dataclass(slots=True) the class attribute is a slot descriptor, not the
@@ -627,13 +637,15 @@ def _env_float(key: str, default: float | None) -> float | None:
 
 
 
-def _env_list(key: str) -> tuple[str, ...]:
-    """A comma-separated list, trimmed, casefolded, blanks dropped.
-
-    Casefolded on the way in so every comparison downstream is already
-    case-insensitive and no caller has to remember to do it.
-    """
-    return tuple(part.strip().casefold() for part in _env(key).split(",") if part.strip())
+# 0250 OUT OF SCOPE: _env_list, which only ever read SPS_TIER2_REASON_CODES.
+# def _env_list(key: str) -> tuple[str, ...]:
+#     """A comma-separated list, trimmed, casefolded, blanks dropped.
+#
+#     Casefolded on the way in so every comparison downstream is already
+#     case-insensitive and no caller has to remember to do it.
+#     """
+#     return tuple(part.strip().casefold() for part in _env(key).split(",") if part.strip())
+# END 0250 OUT OF SCOPE
 
 
 # How closely the retrieved precedent must address the ticket's intent before
@@ -664,27 +676,31 @@ class IntentSettings:
 
     threshold: float = DEFAULT_INTENT_THRESHOLD
     top_k: int = DEFAULT_INTENT_TOP_K
-    # Problem_Reason_Code values for which Tier 2 may run. Empty means Tier 2
-    # never runs: the 0250 standards are scoped to specific reason codes, and
-    # an unset list is read as "none configured" rather than "all of them".
-    #
-    # That makes a lost .env line disable Tier 2 silently, so the resolver
-    # reports the two cases -- nothing configured, versus this code not listed
-    # -- in different words. Only the first is a deployment fault.
-    tier2_reason_codes: tuple[str, ...] = ()
+    # 0250 OUT OF SCOPE: the reason codes that admitted Tier 2.
+    # # Problem_Reason_Code values for which Tier 2 may run. Empty means Tier 2
+    # # never runs: the 0250 standards are scoped to specific reason codes, and
+    # # an unset list is read as "none configured" rather than "all of them".
+    # #
+    # # That makes a lost .env line disable Tier 2 silently, so the resolver
+    # # reports the two cases -- nothing configured, versus this code not listed
+    # # -- in different words. Only the first is a deployment fault.
+    # tier2_reason_codes: tuple[str, ...] = ()
+    # END 0250 OUT OF SCOPE
 
     @classmethod
     def from_env(cls) -> "IntentSettings":
         return cls(
             threshold=_env_float("SPS_INTENT_THRESHOLD", DEFAULT_INTENT_THRESHOLD),
             top_k=_env_int("SPS_INTENT_TOP_K", DEFAULT_INTENT_TOP_K),
-            tier2_reason_codes=_env_list("SPS_TIER2_REASON_CODES"),
+            # 0250 OUT OF SCOPE: tier2_reason_codes=_env_list("SPS_TIER2_REASON_CODES"),
         )
 
-    def tier2_allowed(self, reason_code: str) -> bool:
-        return bool(self.tier2_reason_codes) and (
-            str(reason_code or "").strip().casefold() in self.tier2_reason_codes
-        )
+    # 0250 OUT OF SCOPE: the reason-code gate on Tier 2.
+    # def tier2_allowed(self, reason_code: str) -> bool:
+    #     return bool(self.tier2_reason_codes) and (
+    #         str(reason_code or "").strip().casefold() in self.tier2_reason_codes
+    #     )
+    # END 0250 OUT OF SCOPE
 
 
 @dataclass(frozen=True, slots=True)
@@ -695,7 +711,7 @@ class LLMSettings:
     deployment: str = ""
     temperature: float = 0.0
     top_p: float = 0.1
-    max_attempts: int = MAX_ATTEMPTS
+    # 0250 OUT OF SCOPE: max_attempts: int = MAX_ATTEMPTS
     request_timeout: float = DEFAULT_REQUEST_TIMEOUT
 
     @classmethod
@@ -707,7 +723,7 @@ class LLMSettings:
             deployment=_env("AZURE_OPENAI_DEPLOYMENT"),
             temperature=_env_float("SPS_LLM_TEMPERATURE", 0.0),
             top_p=_env_float("SPS_LLM_TOP_P", 0.1),
-            max_attempts=_env_int("SPS_MAX_ATTEMPTS", MAX_ATTEMPTS),
+            # 0250 OUT OF SCOPE: max_attempts=_env_int("SPS_MAX_ATTEMPTS", MAX_ATTEMPTS),
             request_timeout=_env_float("SPS_LLM_TIMEOUT", DEFAULT_REQUEST_TIMEOUT),
         )
 
@@ -895,6 +911,9 @@ def is_blank(row: Sequence[Any] | None) -> bool:
 #
 # Pydantic schemas.
 #
+# 0250 OUT OF SCOPE: ActorDraft and JudgeVerdict, the Tier-2 Actor's and Judge's
+# schemas, are commented out below. IntentAssessment is the schema in use.
+#
 # Two distinct jobs, deliberately kept apart:
 #
 # * `ActorDraft` / `JudgeVerdict` are the **LLM output schemas**. They are handed
@@ -915,28 +934,30 @@ def is_blank(row: Sequence[Any] | None) -> bool:
 # ---------------------------------------------------------------- LLM schemas
 
 
-class ActorDraft(BaseModel):
-    """What the Actor is allowed to return.
-
-    Note what is absent: no confidence, no SPS IDs, no metadata. The Actor
-    authors prose grounded in the historical solutions it was shown, nothing else.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    recommendation: str = Field(
-        description=(
-            "Numbered, minimal, step-by-step recommendation for the supplier, "
-            "drawn only from the historical solutions provided. "
-            f"Exactly '{SOLUTION_NOT_FOUND}' if they do not address the problem."
-        )
-    )
-    justification: str = Field(
-        description=(
-            "One or two sentences on which historical records this is drawn from "
-            "and why they apply, citing their SPS IDs."
-        )
-    )
+# 0250 OUT OF SCOPE: ActorDraft, the Tier-2 Actor's schema.
+# class ActorDraft(BaseModel):
+#     """What the Actor is allowed to return.
+#
+#     Note what is absent: no confidence, no SPS IDs, no metadata. The Actor
+#     authors prose grounded in the historical solutions it was shown, nothing else.
+#     """
+#
+#     model_config = ConfigDict(extra="forbid")
+#
+#     recommendation: str = Field(
+#         description=(
+#             "Numbered, minimal, step-by-step recommendation for the supplier, "
+#             "drawn only from the historical solutions provided. "
+#             f"Exactly '{SOLUTION_NOT_FOUND}' if they do not address the problem."
+#         )
+#     )
+#     justification: str = Field(
+#         description=(
+#             "One or two sentences on which historical records this is drawn from "
+#             "and why they apply, citing their SPS IDs."
+#         )
+#     )
+# END 0250 OUT OF SCOPE
 
 
 class IntentScore(BaseModel):
@@ -985,21 +1006,23 @@ class IntentAssessment(BaseModel):
     )
 
 
-class JudgeVerdict(BaseModel):
-    """What the Judge is allowed to return."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    status: Literal["PASS", "FAIL"] = Field(
-        description="PASS if the draft clears both compliance checks, else FAIL."
-    )
-    critique: str = Field(
-        default="",
-        description=(
-            "Empty when status is PASS. When FAIL, a specific actionable "
-            "instruction naming the exact offending text and what to do about it."
-        ),
-    )
+# 0250 OUT OF SCOPE: JudgeVerdict, the Tier-2 Judge's schema.
+# class JudgeVerdict(BaseModel):
+#     """What the Judge is allowed to return."""
+#
+#     model_config = ConfigDict(extra="forbid")
+#
+#     status: Literal["PASS", "FAIL"] = Field(
+#         description="PASS if the draft clears both compliance checks, else FAIL."
+#     )
+#     critique: str = Field(
+#         default="",
+#         description=(
+#             "Empty when status is PASS. When FAIL, a specific actionable "
+#             "instruction naming the exact offending text and what to do about it."
+#         ),
+#     )
+# END 0250 OUT OF SCOPE
 
 
 # =============================================================================
@@ -1150,1011 +1173,1013 @@ def _unit(vector: Sequence[float]) -> list[float]:
     return [v / norm for v in vector]
 
 
-# =============================================================================
-# Tier 2: reading the 0250 .docx standards
-# =============================================================================
+# 0250 OUT OF SCOPE: Tier 2's .docx reader and its standards vector cache, two whole sections.
+# # =============================================================================
+# # Tier 2: reading the 0250 .docx standards
+# # =============================================================================
+# #
+# # Parse 0250 engineering standards into citable, embeddable chunks.
+# #
+# # Two things make a chunk useful to a grounded LLM, and both are done here:
+# #
+# # * It is **section-bounded**. A chunk never spans a heading, so the citation
+# #   attached to it is actually true. A chunk that straddled 4.2 and 4.3 could be
+# #   cited as either and would be wrong half the time.
+# # * It **carries its own provenance**. The document name and section trail are
+# #   prepended to the text itself, so the citation travels with the content into
+# #   the model's context rather than living in a side-channel the model cannot see.
 #
-# Parse 0250 engineering standards into citable, embeddable chunks.
+# DOCX_SUFFIX = ".docx"
+# LEGACY_DOC_SUFFIX = ".doc"
 #
-# Two things make a chunk useful to a grounded LLM, and both are done here:
+# # 250-350 words per the standard's own guidance. Sized originally for the
+# # since-removed bge-small's 512-token window (382 tokens measured for 350
+# # words with the citation prefix). Azure's input limit is far larger; the size
+# # stays because a chunk of about one section keeps each citation pointing at
+# # what the supplier is actually being sent to.
+# TARGET_CHUNK_WORDS = 300
+# MAX_CHUNK_WORDS = 350
 #
-# * It is **section-bounded**. A chunk never spans a heading, so the citation
-#   attached to it is actually true. A chunk that straddled 4.2 and 4.3 could be
-#   cited as either and would be wrong half the time.
-# * It **carries its own provenance**. The document name and section trail are
-#   prepended to the text itself, so the citation travels with the content into
-#   the model's context rather than living in a side-channel the model cannot see.
-
-DOCX_SUFFIX = ".docx"
-LEGACY_DOC_SUFFIX = ".doc"
-
-# 250-350 words per the standard's own guidance. Sized originally for the
-# since-removed bge-small's 512-token window (382 tokens measured for 350
-# words with the citation prefix). Azure's input limit is far larger; the size
-# stays because a chunk of about one section keeps each citation pointing at
-# what the supplier is actually being sent to.
-TARGET_CHUNK_WORDS = 300
-MAX_CHUNK_WORDS = 350
-
-# Below this a "chunk" is a heading with nothing under it, or a stray caption.
-# Embedding it produces a vector that matches everything weakly and nothing
-# well, so it is dropped rather than ranked.
-MIN_USABLE_WORDS = 12
-
-# Word's heading styles. style_id is checked as well as name because a
-# localized Word install reports a localized style.name ("Titre 1", "Uberschrift
-# 1") while the style_id stays English -- and a global supplier base means
-# documents do arrive from localized installs.
-_HEADING_NAME = re.compile(r"^heading\s*(\d+)$", re.IGNORECASE)
-_HEADING_ID = re.compile(r"^heading(\d+)$", re.IGNORECASE)
-
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
-
-
-class DocParseError(RuntimeError):
-    """A .docx could not be read. Never raised for an unsupported type."""
-
-
-@dataclass(frozen=True, slots=True)
-class DocChunk:
-    """One citable passage of a standards document."""
-
-    document: str
-    section: str
-    text: str
-
-    @property
-    def citation(self) -> str:
-        """What the LLM is required to reproduce when it uses this chunk."""
-        if self.section:
-            return f"{self.document} § {self.section}"
-        return self.document
-
-    @property
-    def embed_text(self) -> str:
-        """Text as embedded and as shown to the model.
-
-        The citation is part of the embedded string rather than metadata beside
-        it. That costs a little similarity -- the header tokens are not defect
-        language -- and buys the guarantee that a model looking at a chunk can
-        always see where it came from.
-        """
-        return f"[{self.citation}] \n{self.text}"
-
-    @property
-    def word_count(self) -> int:
-        return len(self.text.split())
-
-
-def _heading_level(name: str, style_id: str) -> int | None:
-    """Word heading level for a paragraph style, or None for body text."""
-    for value, pattern in ((name, _HEADING_NAME), (style_id, _HEADING_ID)):
-        match = pattern.match(str(value or "").strip())
-        if match:
-            return int(match.group(1))
-    # "Title" heads the document but is not numbered.
-    if str(style_id or "").strip().casefold() == "title":
-        return 0
-    return None
-
-
-def _clean_doc_text(text: str) -> str:
-    return _WHITESPACE.sub(" ", str(text or "")).strip()
-
-
-# ---- Reading the .docx itself ---------------------------------------------
+# # Below this a "chunk" is a heading with nothing under it, or a stray caption.
+# # Embedding it produces a vector that matches everything weakly and nothing
+# # well, so it is dropped rather than ranked.
+# MIN_USABLE_WORDS = 12
 #
-# A .docx is a zip of XML, and this reads it with the standard library. It used
-# to go through python-docx, whose lxml dependency ships a native DLL that
-# Windows Application Control blocks on the deployment machines.
+# # Word's heading styles. style_id is checked as well as name because a
+# # localized Word install reports a localized style.name ("Titre 1", "Uberschrift
+# # 1") while the style_id stays English -- and a global supplier base means
+# # documents do arrive from localized installs.
+# _HEADING_NAME = re.compile(r"^heading\s*(\d+)$", re.IGNORECASE)
+# _HEADING_ID = re.compile(r"^heading(\d+)$", re.IGNORECASE)
 #
-# It began as python-docx 1.1.2's rules reproduced exactly, proven document by
-# document against python-docx before that was dropped. It now reads what Word
-# itself shows, which python-docx did not:
+# _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 #
-#   * Text inside a content control (w:sdt) -- including whole sections, which
-#     documents built from a template are often wrapped in -- inside a smart
-#     tag, custom XML markup or a simple field, and at every depth.
-#   * A tracked insertion not yet accepted, and not a tracked deletion: the
-#     document as Word's default view shows it. A document carrying either is
-#     named in a warning, because its text is not settled.
-#   * A table nested in a cell, flattened into that cell's text.
 #
-# Text boxes and headers and footers are still not read.
+# class DocParseError(RuntimeError):
+#     """A .docx could not be read. Never raised for an unsupported type."""
 #
-# A change to these rules changes chunk text, so DOC_READER_VERSION is part of
-# the Tier-2 cache's key: bump it, and every cache rebuilds.
 #
-# Where python-docx raised instead of reading:
+# @dataclass(frozen=True, slots=True)
+# class DocChunk:
+#     """One citable passage of a standards document."""
 #
-#   * A vertically merged cell with no cell above it to continue. python-docx
-#     raised mid-document, past the guard that skips one unreadable file, and
-#     took every document down with it. Here it is an empty cell.
-#   * A merge running down more rows than Python's recursion limit.
-#   * A macro-enabled document or a template saved with a .docx name, which
-#     was refused for its content type. Its text is read like any other.
-#   * An attribute value outside its schema -- a w:default of "yes", a
-#     w:pStyle with no value -- is read leniently rather than refused.
-#   * Whatever does still fail, a non-numeric w:gridSpan say, costs only its
-#     own document: the walk runs inside the guard in `parse_docx`.
-
-_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_REL_OFFICE_DOCUMENT = (
-    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
-)
-_REL_STYLES = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles"
-
-
-def _break_text(element) -> str:
-    # A text-wrapping break is a newline; page and column breaks are layout.
-    return "\n" if element.get(_W + "type", "textWrapping") == "textWrapping" else ""
-
-
-# What each run child contributes. Anything not listed -- deleted text, field
-# codes, drawings -- contributes nothing.
-_RUN_TEXT = {
-    _W + "t": lambda element: element.text or "",
-    _W + "tab": lambda element: "\t",
-    _W + "ptab": lambda element: "\t",
-    _W + "cr": lambda element: "\n",
-    _W + "br": _break_text,
-    _W + "noBreakHyphen": lambda element: "-",
-}
-
-
-def _run_text(run) -> str:
-    return "".join(_RUN_TEXT[child.tag](child) for child in run if child.tag in _RUN_TEXT)
-
-
-# Containers whose runs are part of the paragraph as Word shows it. Anything
-# else is skipped, which is what keeps out deleted text (w:del), the old
-# position of moved text (w:moveFrom) and a content control's properties.
-_TRANSPARENT = {_W + tag for tag in (
-    "hyperlink", "smartTag", "customXml", "fldSimple", "ins", "moveTo", "dir", "bdo",
-    "sdt", "sdtContent",
-)}
-
-
-def _runs(element):
-    """Every run in document order, through containers Word shows."""
-    for child in element:
-        if child.tag == _W + "r":
-            yield child
-        elif child.tag in _TRANSPARENT:
-            yield from _runs(child)
-
-
-def _paragraph_text(paragraph) -> str:
-    return "".join(_run_text(run) for run in _runs(paragraph))
-
-
-def _blocks(element):
-    """Paragraphs and tables in document order, through content controls and
-    custom XML, at any depth. Nothing else in a body or a cell holds text."""
-    for child in element:
-        if child.tag in (_W + "p", _W + "tbl"):
-            yield child
-        elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
-            yield from _blocks(child)
-
-
-def _paragraph_style_id(paragraph) -> str | None:
-    style = paragraph.find(f"{_W}pPr/{_W}pStyle")
-    return None if style is None else style.get(_W + "val")
-
-
-class _Styles:
-    """Paragraph-style lookup, resolved the way python-docx resolves it.
-
-    A paragraph with no style id, or one naming a missing style or a style of
-    another type, takes the default paragraph style; with several defaults the
-    last one wins, as the spec says. A style with no w:type counts as no type
-    at all, so it neither matches nor serves as the default.
-    """
-
-    def __init__(self, root) -> None:
-        self.by_id: dict[str, tuple[str | None, str]] = {}
-        self.default: tuple[str, str] | None = None
-        if root is None:
-            # No styles part. python-docx substituted a template that defines
-            # Normal and nothing else, so no paragraph in such a file is a
-            # heading, whatever its pStyle says.
-            self.default = ("Normal", "Normal")
-            return
-        for style in root.findall(_W + "style"):
-            style_type = style.get(_W + "type")
-            style_id = style.get(_W + "styleId", "")
-            name_element = style.find(_W + "name")
-            name = "" if name_element is None else name_element.get(_W + "val", "")
-            self.by_id.setdefault(style_id, (style_type, name))
-            if style_type == "paragraph" and style.get(_W + "default") in ("1", "true", "on"):
-                self.default = (name, style_id)
-
-    def resolve(self, style_id: str | None) -> tuple[str, str] | None:
-        """(name, style_id) of the paragraph's effective style, or None."""
-        if style_id:
-            found = self.by_id.get(style_id)
-            if found is not None and found[0] == "paragraph":
-                return found[1], style_id
-        return self.default
-
-
-def _grid_span(cell) -> int:
-    span = cell.find(f"{_W}tcPr/{_W}gridSpan")
-    return 1 if span is None else int(span.get(_W + "val", "1"))
-
-
-def _vertical_merge(cell) -> str | None:
-    merge = cell.find(f"{_W}tcPr/{_W}vMerge")
-    # Present without a value means "continue", per the schema default.
-    return None if merge is None else merge.get(_W + "val", "continue")
-
-
-def _grid_before(row) -> int:
-    before = row.find(f"{_W}trPr/{_W}gridBefore")
-    return 0 if before is None else int(before.get(_W + "val", "0"))
-
-
-def _cell_text(cell) -> str:
-    """The cell's paragraphs, and any table nested in it, one row per line."""
-    lines = []
-    for block in _blocks(cell):
-        if block.tag == _W + "p":
-            lines.append(_paragraph_text(block))
-        else:
-            lines.append(_table_text(_table_rows(block)))
-    return "\n".join(lines)
-
-
-def _row_cells(row):
-    """A row's cells, including those a content control wraps."""
-    for child in row:
-        if child.tag == _W + "tc":
-            yield child
-        elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
-            yield from _row_cells(child)
-
-
-def _table_rows_of(table):
-    for child in table:
-        if child.tag == _W + "tr":
-            yield child
-        elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
-            yield from _table_rows_of(child)
-
-
-def _table_rows(table) -> list[list[str]]:
-    """Each row's cell texts, one entry per grid column the row covers.
-
-    A horizontally merged cell repeats once per column it spans; a vertically
-    merged continuation reads as whatever the cell starting at the same grid
-    column in the row above read as. Both repeats collapse again in
-    `_table_text`.
-
-    Row by row rather than by recursing upward, as python-docx did, so a merge
-    down a long table is not limited by Python's recursion depth.
-    """
-    rows: list[list[str]] = []
-    above: dict[int, list[str]] = {}  # grid column -> what the cell starting there read as
-    for row in _table_rows_of(table):
-        texts_here: list[str] = []
-        starts: dict[int, list[str]] = {}
-        at = _grid_before(row)
-        for cell in _row_cells(row):
-            span = _grid_span(cell)
-            if _vertical_merge(cell) == "continue":
-                texts = above.get(at, [""] * span)
-            else:
-                texts = [_cell_text(cell)] * span
-            starts.setdefault(at, texts)  # the first cell to start at a column is the one found
-            texts_here.extend(texts)
-            at += span
-        rows.append(texts_here)
-        above = starts
-    return rows
-
-
-def _iter_blocks(body, styles: _Styles) -> Iterator[tuple[str, object]]:
-    """Yield ("paragraph", (text, style)) / ("table", rows) in document order.
-
-    `document.paragraphs` in python-docx silently omitted every table, and in a
-    standards document the tables are where the numbers live -- porosity
-    limits, torque values, acceptance criteria. Walking the body in order is
-    the only way to get both, in the order a reader would meet them.
-    """
-    for child in _blocks(body):
-        if child.tag == _W + "p":
-            yield "paragraph", (_paragraph_text(child), styles.resolve(_paragraph_style_id(child)))
-        else:
-            yield "table", _table_rows(child)
-
-
-def _table_text(rows: list[list[str]]) -> str:
-    """Flatten a table to one line per row.
-
-    Row-wise with a separator keeps a limits table readable as
-    "Porosity | 2 percent max", which is the shape the answer is actually in.
-    """
-    lines = []
-    for cells in rows:
-        # Merged cells repeat their text across the span; collapse the repeats.
-        deduped: list[str] = []
-        for cell in (_clean_doc_text(c) for c in cells):
-            if cell and (not deduped or deduped[-1] != cell):
-                deduped.append(cell)
-        if deduped:
-            lines.append(" | ".join(deduped))
-    return "\n".join(lines)
-
-
-def _relationship_target(package, rels_name: str, base: str, rel_type: str) -> str | None:
-    if rels_name not in package.namelist():
-        return None
-    for rel in ET.fromstring(package.read(rels_name)):
-        if rel.get("Type") == rel_type and rel.get("TargetMode") != "External":
-            target = rel.get("Target", "")
-            if target.startswith("/"):
-                return target.lstrip("/")
-            return posixpath.normpath(posixpath.join(base, target))
-    return None
-
-
-def _read_docx(path: Path):
-    """The document body and the styles root, found through the package's own
-    relationships rather than assumed paths."""
-    with zipfile.ZipFile(path) as package:
-        main = _relationship_target(package, "_rels/.rels", "", _REL_OFFICE_DOCUMENT)
-        main = main or "word/document.xml"
-        document = ET.fromstring(package.read(main))
-        base = posixpath.dirname(main)
-        rels = posixpath.join(base, "_rels", posixpath.basename(main) + ".rels")
-        styles_name = _relationship_target(package, rels, base, _REL_STYLES)
-        styles = None
-        if styles_name and styles_name in package.namelist():
-            styles = ET.fromstring(package.read(styles_name))
-
-    body = document.find(_W + "body")
-    if body is None:
-        raise ValueError("the document has no body")
-    if next(body.iter(_W + "ins"), None) is not None or next(body.iter(_W + "del"), None) is not None:
-        logger.warning(
-            "%s has tracked changes not yet accepted; read as Word shows them, "
-            "insertions in and deletions out. Accept or reject them to settle the text.",
-            path.name,
-        )
-    return body, styles
-
-
-def _split_long(text: str, limit: int = MAX_CHUNK_WORDS) -> list[str]:
-    """Break an over-long passage on sentence boundaries.
-
-    A single paragraph can exceed the cap on its own. Splitting mid-sentence
-    would hand the model a fragment ending in "shall not exceed", so the break
-    goes at a sentence end and only falls back to a hard word split for prose
-    that has no sentence ends at all.
-    """
-    words = text.split()
-    if len(words) <= limit:
-        return [text]
-
-    parts: list[str] = []
-    current: list[str] = []
-    count = 0
-    for sentence in _SENTENCE_END.split(text):
-        length = len(sentence.split())
-        if count + length > limit and current:
-            parts.append(" ".join(current))
-            current, count = [], 0
-        if length > limit:
-            # One sentence longer than the cap: split it on words.
-            chunk_words = sentence.split()
-            for start in range(0, len(chunk_words), limit):
-                parts.append(" ".join(chunk_words[start:start + limit]))
-            continue
-        current.append(sentence)
-        count += length
-    if current:
-        parts.append(" ".join(current))
-    return [p for p in parts if p.strip()]
-
-
-class _Accumulator:
-    """Collects body text under one heading and flushes it as chunks."""
-
-    def __init__(self, document_name: str) -> None:
-        self.document_name = document_name
-        self.section = ""
-        self.buffer: list[str] = []
-        self.words = 0
-        self.chunks: list[DocChunk] = []
-
-    def set_section(self, trail: Sequence[str]) -> None:
-        """A heading always ends the previous chunk: a chunk that spanned two
-        sections could not be cited truthfully."""
-        self.flush()
-        # The deepest heading only. The levels above it are almost always the
-        # document's own title restated -- "0250 Weld Standards > 4.2 Weld Seam
-        # Cracking" -- which the filename already carries, so the trail would
-        # spend context tokens repeating what the citation says two words
-        # earlier.
-        headings = [t for t in trail if t]
-        self.section = headings[-1] if headings else ""
-
-    def add(self, text: str) -> None:
-        text = _clean_doc_text(text)
-        if not text:
-            return
-        for part in _split_long(text):
-            length = len(part.split())
-            if self.words and self.words + length > MAX_CHUNK_WORDS:
-                self.flush()
-            self.buffer.append(part)
-            self.words += length
-            if self.words >= TARGET_CHUNK_WORDS:
-                self.flush()
-
-    def add_table(self, lines: Sequence[str]) -> None:
-        """A table, one row per line, never split inside a row.
-
-        Each row is added as its own part, so it keeps its own line in the
-        chunk -- run together, "2 percent max" and the next row's "Porosity"
-        read as one claim. A table too long for one chunk continues in the
-        next with its first row repeated, so the columns still have names.
-        """
-        rows = [line for line in (_clean_doc_text(x) for x in lines) if line]
-        for position, line in enumerate(rows):
-            if position:
-                if self.words and self.words + len(line.split()) > MAX_CHUNK_WORDS:
-                    self.flush()
-                if not self.buffer:
-                    self.add(rows[0])
-            self.add(line)
-
-    def flush(self) -> None:
-        if not self.buffer:
-            return
-        text = "\n".join(self.buffer).strip()
-        self.buffer, self.words = [], 0
-        if len(text.split()) < MIN_USABLE_WORDS:
-            return
-        self.chunks.append(
-            DocChunk(document=self.document_name, section=self.section, text=text)
-        )
-
-
-def parse_docx(path: Path | str) -> list[DocChunk]:
-    """Parse one .docx into section-bounded chunks."""
-    path = Path(path)
-    try:
-        body, styles_root = _read_docx(path)
-        # Walked inside the guard, not after it: malformed markup surfaces
-        # while walking, and an error escaping from here would make Tier 2
-        # unavailable for the whole run rather than lose this one document.
-        blocks = list(_iter_blocks(body, _Styles(styles_root)))
-    except Exception as exc:
-        # A corrupt file, a password-protected one, a .doc renamed to .docx, a
-        # table whose markup does not add up -- each fails differently, and the
-        # caller only needs "this one is unusable".
-        raise DocParseError(f"Could not read {path.name!r}: {exc}") from exc
-
-    accumulator = _Accumulator(path.name)
-    trail: list[str] = []
-
-    for kind, block in blocks:
-        if kind == "table":
-            accumulator.add_table(_table_text(block).split("\n"))
-            continue
-
-        text, style = block
-        level = _heading_level(*style) if style else None
-        text = _clean_doc_text(text)
-        if level is None:
-            accumulator.add(text)
-            continue
-        if not text:
-            continue
-        # Maintain the heading trail: a level-2 heading replaces any deeper
-        # heading but keeps its level-1 parent.
-        del trail[level:]
-        while len(trail) < level:
-            trail.append("")
-        trail.append(text)
-        accumulator.set_section(trail)
-
-    accumulator.flush()
-    logger.info("Parsed %s into %d chunk(s)", path.name, len(accumulator.chunks))
-    return accumulator.chunks
-
-
-def iter_doc_files(directory: Path | str) -> list[Path]:
-    """The .docx files in a directory, sorted, with legacy .doc refused.
-
-    A .doc is not a zip container, so the reader here cannot open it. The only
-    way to read one on Windows is to drive Word through COM automation, which
-    on a headless robot blocks on a modal dialog and hangs the run rather than
-    failing it -- so the file is named in a warning and skipped.
-    """
-    directory = Path(directory)
-    if not directory.is_dir():
-        return []
-
-    legacy = sorted(
-        p.name for p in directory.iterdir()
-        if p.is_file() and p.suffix.casefold() == LEGACY_DOC_SUFFIX
-    )
-    if legacy:
-        logger.warning(
-            "Ignoring %d legacy .doc file(s); convert them to .docx to include them: %s",
-            len(legacy),
-            ", ".join(legacy),
-        )
-
-    return sorted(
-        p for p in directory.iterdir()
-        if p.is_file()
-        and p.suffix.casefold() == DOCX_SUFFIX
-        # Word writes ~$name.docx lock files beside open documents. They are
-        # not readable as documents and their presence is an accident of
-        # someone having the file open.
-        and not p.name.startswith("~$")
-    )
-
-
-# =============================================================================
-# Tier 2: the standards vector cache
-# =============================================================================
+#     document: str
+#     section: str
+#     text: str
 #
-# Tier 2 -- the 0250 standards corpus: cache, then search.
+#     @property
+#     def citation(self) -> str:
+#         """What the LLM is required to reproduce when it uses this chunk."""
+#         if self.section:
+#             return f"{self.document} § {self.section}"
+#         return self.document
 #
-# Tier 1's history lives in its own store (see "The history store"). Tier 2
-# searches the *same* standards corpus on every ticket, so embedding it per
-# ticket would pay the same cost forever. It is embedded once and cached on
-# disk, keyed by a hash of the documents themselves:
-# edit a document and the next run rebuilds, touch nothing and the next run loads
-# vectors in milliseconds.
+#     @property
+#     def embed_text(self) -> str:
+#         """Text as embedded and as shown to the model.
 #
-# Two caches, never one. A threshold and a vector both belong to a single
-# embedding space, so `0250_cache_azure.npz` and `0250_cache_injected.npz` are
-# separate files and a run reads whichever matches the encoder that actually
-# answered. Mixing them would compute cosines between unrelated spaces and return
-# numbers that look like similarities.
+#         The citation is part of the embedded string rather than metadata beside
+#         it. That costs a little similarity -- the header tokens are not defect
+#         language -- and buys the guarantee that a model looking at a chunk can
+#         always see where it came from.
+#         """
+#         return f"[{self.citation}] \n{self.text}"
 #
-# Only the azure cache is written in production. An encoder passed through the
-# `embedder=` seam writes `0250_cache_injected.npz` instead, so vectors from a
-# stand-in can never be read back as though they shared Azure's space.
-
-# Where the standards live. Relative to the working directory, so the UiPath
-# Performer's project folder is the root, same as every other path the robot
-# passes.
-DEFAULT_DOCS_DIR = Path("data/0250_docs")
-
-CACHE_FILENAMES = {
-    "azure": "0250_cache_azure.npz",
-    "injected": "0250_cache_injected.npz",
-}
-
-
-# How many chunks reach the model. The spec's 3-5: enough that a defect
-# described in one section and dispositioned in the next is still covered,
-# few enough that the Actor cannot quietly blend four unrelated standards.
-TIER2_TOP_K = 5
-
-
-# Tier 2 has its own threshold, not Tier 1's, and the gap is not a detail.
+#     @property
+#     def word_count(self) -> int:
+#         return len(self.text.split())
 #
-# The comparison differs in kind. Tier 1 matches one short defect sentence
-# against another; Tier 2 matches a defect sentence against 300 words of
-# standards prose that answers it without resembling it, so its scores run
-# structurally lower. Measured with the since-removed bge-small encoder: a
-# chunk that genuinely answered the ticket scored 0.78, an adjacent section
-# 0.67 and an unrelated standard 0.52, against a Tier-1 gate of 0.89 that
-# would have rejected the right chunk on every ticket.
 #
-# PROVISIONAL, and doubly so: never measured on Azure, and derived from Tier
-# 1's former Azure gate of 0.50 scaled by that bge-small Tier-1:Tier-2 ratio
-# (0.62/0.89). Run the batch evaluator against the real deployment before
-# trusting it.
-TIER2_AZURE_THRESHOLD = 0.35
-
-CACHE_FORMAT = 2
-# The .docx reading rules the cached chunks were made with. Bump it whenever
-# `parse_docx` or what it calls would produce different chunk text: a cache from
-# older rules is then rebuilt rather than served.
-DOC_READER_VERSION = 2
-
-
-@dataclass(frozen=True, slots=True)
-class ScoredChunk:
-    """A chunk that survived the Tier-2 gate."""
-
-    chunk: DocChunk
-    score: float
-
-    @property
-    def citation(self) -> str:
-        return self.chunk.citation
-
-    @property
-    def confidence_percent(self) -> int:
-
-        return score_to_percent(self.score)
-
-
-@dataclass
-class Tier2Stats:
-    """What Tier 2 did, for the status sheet and for latency work."""
-
-    documents: int = 0
-    chunks: int = 0
-    # "hit" | "rebuilt" | "absent" -- absent means there was nothing to search.
-    cache_state: str = "absent"
-    backend: str = ""
-    backend_detail: str = ""
-    threshold_used: float = 0.0
-    top_score: float = 0.0
-    qualified: int = 0
-    build_seconds: float = 0.0
-    query_seconds: float = 0.0
-    # The best-scoring chunks, gate or no gate. Tier 1's `top_candidates`
-    # twin, and kept out of `as_dict()` for the same reason.
-    top_chunks: tuple["ScoredChunk", ...] = ()
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "documents": self.documents,
-            "chunks": self.chunks,
-            "cache_state": self.cache_state,
-            "backend": self.backend,
-            "backend_detail": self.backend_detail,
-            "threshold_used": self.threshold_used,
-            "top_score": round(self.top_score, 4),
-            "qualified": self.qualified,
-            "build_seconds": round(self.build_seconds, 3),
-            "query_seconds": round(self.query_seconds, 3),
-        }
-
-
-# ------------------------------------------------------------------ hashing
-
-
-def corpus_hash(paths: Sequence[Path]) -> str:
-    """SHA-256 over the whole corpus: names, sizes and bytes.
-
-    Names are hashed as well as contents so that renaming a document -- which
-    changes every citation it produces -- invalidates the cache, even though not
-    one byte of its text moved.
-    """
-    digest = hashlib.sha256()
-    for path in sorted(paths, key=lambda p: p.name.casefold()):
-        digest.update(path.name.encode("utf-8"))
-        digest.update(b"\x00")
-        data = path.read_bytes()
-        digest.update(str(len(data)).encode("ascii"))
-        digest.update(b"\x00")
-        digest.update(data)
-    return digest.hexdigest()
-
-
-# -------------------------------------------------------------- cache files
-
-
-def _cache_path(cache_dir: Path, backend: str) -> Path:
-    return Path(cache_dir) / CACHE_FILENAMES[backend]
-
-
-def load_cache(path: Path, expected_hash: str, expected_model: str):
-    """Return (chunks, vectors) if the cache is valid, else None.
-
-    Validated on the corpus hash *and* the model identity. The two cache files
-    separate Azure from local, but a deployment swapped from
-    text-embedding-3-large to -small keeps the same filename while producing a
-    different space -- so the model that wrote the vectors is recorded and
-    checked.
-    """
-    import numpy as np
-
-    if not path.exists():
-        return None
-    try:
-        # allow_pickle stays off: a cache file is data, and a pickle loader
-        # would execute whatever it was handed.
-        with np.load(path, allow_pickle=False) as archive:
-            meta = json.loads(str(archive["meta"]))
-            if meta.get("format") != CACHE_FORMAT:
-                logger.info("%s is an older cache format; rebuilding", path.name)
-                return None
-            if meta.get("reader") != DOC_READER_VERSION:
-                logger.info("%s was read under older .docx rules; rebuilding", path.name)
-                return None
-            if meta.get("corpus_hash") != expected_hash:
-                logger.info("%s is stale (documents changed); rebuilding", path.name)
-                return None
-            if meta.get("model") != expected_model:
-                logger.info(
-                    "%s was written by %r, now running %r; rebuilding",
-                    path.name, meta.get("model"), expected_model,
-                )
-                return None
-            vectors = np.asarray(archive["vectors"], dtype=np.float32)
-            documents = archive["documents"]
-            sections = archive["sections"]
-            texts = archive["texts"]
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        # A truncated or hand-edited cache is a rebuild, not a failure: the
-        # documents on disk are always the source of truth.
-        logger.warning("Ignoring unreadable cache %s: %s", path.name, exc)
-        return None
-
-    if not (len(documents) == len(sections) == len(texts) == len(vectors)):
-        logger.warning("Ignoring inconsistent cache %s", path.name)
-        return None
-
-    chunks = [
-        DocChunk(document=str(d), section=str(s), text=str(t))
-        for d, s, t in zip(documents, sections, texts)
-    ]
-    return chunks, vectors
-
-
-def save_cache(path: Path, chunks: Sequence[DocChunk], vectors, meta: dict[str, Any]) -> None:
-    """Write atomically, so a killed process never leaves a half cache."""
-    import numpy as np
-
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, tmp_path = tempfile.mkstemp(dir=path.parent, suffix=".npz")
-    os.close(handle)
-    try:
-        np.savez_compressed(
-            tmp_path,
-            vectors=np.asarray(vectors, dtype=np.float32),
-            documents=np.array([c.document for c in chunks]),
-            sections=np.array([c.section for c in chunks]),
-            texts=np.array([c.text for c in chunks]),
-            meta=np.array(json.dumps(meta)),
-        )
-        # mkstemp made the file; savez_compressed appends .npz when the target
-        # has no suffix, but ours does, so the path is used verbatim.
-        os.replace(tmp_path, path)
-    except BaseException:
-        Path(tmp_path).unlink(missing_ok=True)
-        raise
-
-
-# ------------------------------------------------------------------ the tier
-
-
-def build_query(ticket: IncomingTicket) -> str:
-    """The enriched Tier-2 query.
-
-    Issue_Type is prepended because a standards corpus is organised by issue
-    class -- welding, packaging, plating -- while a defect sentence often names
-    only the symptom. It costs a little raw similarity (0.8191 -> 0.7800 on the
-    measured example, since the header tokens are not defect language) and buys
-    discrimination between two standards that describe the same symptom under
-    different issue classes.
-    """
-    issue = ticket.issue_type.strip()
-    defect = ticket.problem_description.strip()
-    if not issue:
-        return f"Defect: {defect}"
-    return f"Issue Type: {issue} | Defect: {defect}"
-
-
-@dataclass
-class DocRetriever:
-    """Search the 0250 corpus for chunks that address the ticket."""
-
-    docs_dir: Path | str = DEFAULT_DOCS_DIR
-    # Caches live beside the documents by default: one folder to copy to a new
-    # machine, one folder to clear when something looks wrong.
-    cache_dir: Path | str | None = None
-    azure_settings: Any = None
-    azure_threshold: float = TIER2_AZURE_THRESHOLD
-    confidence_threshold: float | None = None
-    top_k: int = TIER2_TOP_K
-    # Injection seam for tests. The pipeline never sets it.
-    #
-    # `force_backend` used to live here, to stop Tier 2 re-probing Azure after
-    # Tier 1 had already fallen back. With no fallback there is nothing to
-    # re-probe: Tier 1 either embedded through Azure, in which case Tier 2 will
-    # too, or the run ended before Tier 2 was reached.
-    embedder: Embedder | None = None
-    stats: Tier2Stats = field(default_factory=Tier2Stats)
-
-    @property
-    def documents(self) -> list[Path]:
-        """The corpus, listed once per instance.
-
-        Memoised because the listing warns about any legacy .doc it finds, and
-        `available` plus `retrieve` would otherwise emit that warning twice for
-        every ticket.
-        """
-        cached = getattr(self, "_documents", None)
-        if cached is None:
-            cached = iter_doc_files(self.docs_dir)
-            self._documents = cached
-        return cached
-
-    @property
-    def available(self) -> bool:
-        """False when there is nothing to search.
-
-        A deployment with no 0250 folder is the normal case until the documents
-        are loaded, so its absence is not an error -- Tier 2 simply does not run
-        and the ticket reports the Tier-1 outcome it would always have reported.
-        """
-        return bool(self.documents)
-
-    def retrieve(self, ticket: IncomingTicket) -> list[ScoredChunk]:
-        """Top-k chunks above the Tier-2 gate, best first."""
-        import numpy as np
-
-        paths = self.documents
-        self.stats.documents = len(paths)
-        if not paths:
-            self.stats.cache_state = "absent"
-            return []
-
-        query = build_query(ticket)
-        started = time.time()
-        prepared = self._prepare(paths, query)
-        if prepared is None:
-            return []
-        chunks, matrix, query_vector = prepared
-        self.stats.query_seconds = time.time() - started
-
-        threshold = self.confidence_threshold
-        if threshold is None:
-            # One embedding space in production, so one default gate. An
-            # injected encoder has no measured threshold of its own; a caller
-            # that needs a different one passes confidence_threshold.
-            threshold = self.azure_threshold
-        self.stats.threshold_used = threshold
-
-        similarities = matrix @ query_vector
-        order = np.argsort(-similarities)
-
-        scored = [
-            ScoredChunk(chunk=chunks[i], score=float(min(max(similarities[i], 0.0), 1.0)))
-            for i in order[: max(self.top_k, 1)]
-        ]
-        self.stats.top_score = scored[0].score if scored else 0.0
-        self.stats.top_chunks = tuple(scored[:CASCADE_LIMIT])
-        qualified = [s for s in scored if s.score >= threshold]
-        self.stats.qualified = len(qualified)
-
-        logger.info(
-            "Tier 2: %d chunk(s) from %d document(s) via %s; top %.4f, %d at or above %.2f",
-            len(chunks), len(paths), self.stats.backend,
-            self.stats.top_score, len(qualified), threshold,
-        )
-        return qualified
-
-    # -- corpus preparation ------------------------------------------------
-
-    def _prepare(self, paths: list[Path], query: str):
-        """Return (chunks, matrix, query_vector), or None if unusable.
-
-        The query is encoded first, deliberately. It is one short text, so it
-        is the cheapest possible probe of whether Azure is answering -- and its
-        answer decides which cache file is the right one to read.
-        """
-        import numpy as np
-
-        digest = corpus_hash(paths)
-        cache_dir = Path(self.cache_dir) if self.cache_dir else Path(self.docs_dir)
-
-        backend, model, query_vector = self._encode_query(query)
-
-        cached = load_cache(_cache_path(cache_dir, backend), digest, model)
-        if cached is not None:
-            chunks, matrix = cached
-            self.stats.cache_state = "hit"
-            self.stats.chunks = len(chunks)
-            logger.info("Tier 2 cache hit: %d chunk(s) loaded from disk", len(chunks))
-            return chunks, matrix, np.asarray(query_vector, dtype=np.float32)
-
-        chunks = self._parse_all(paths)
-        if not chunks:
-            self.stats.cache_state = "absent"
-            return None
-
-        started = time.time()
-        vectors = self._encode_passages([c.embed_text for c in chunks], backend)
-        matrix = np.asarray(vectors, dtype=np.float32)
-        self.stats.build_seconds = time.time() - started
-        self.stats.cache_state = "rebuilt"
-        self.stats.chunks = len(chunks)
-
-        try:
-            save_cache(
-                _cache_path(cache_dir, backend),
-                chunks,
-                matrix,
-                {
-                    "format": CACHE_FORMAT,
-                    "reader": DOC_READER_VERSION,
-                    "corpus_hash": digest,
-                    "backend": backend,
-                    "model": model,
-                    "chunks": len(chunks),
-                    "documents": [p.name for p in paths],
-                    "dimension": int(matrix.shape[1]) if matrix.size else 0,
-                    "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                },
-            )
-            logger.info(
-                "Tier 2 cache rebuilt: %d chunk(s) from %d document(s) in %.1fs",
-                len(chunks), len(paths), self.stats.build_seconds,
-            )
-        except OSError as exc:
-            # A read-only deployment still works, it just re-embeds every run.
-            logger.warning("Could not write the Tier-2 cache: %s", exc)
-
-        return chunks, matrix, np.asarray(query_vector, dtype=np.float32)
-
-    def _parse_all(self, paths: list[Path]) -> list[DocChunk]:
-        """Parse every document. One bad file does not lose the corpus."""
-        chunks: list[DocChunk] = []
-        for path in paths:
-            try:
-                chunks.extend(parse_docx(path))
-            except DocParseError as exc:
-                logger.warning("Skipping %s: %s", path.name, exc)
-        if not chunks:
-            logger.warning(
-                "No usable text in %d document(s) under %s", len(paths), self.docs_dir
-            )
-        return chunks
-
-    # -- encoding ----------------------------------------------------------
-
-    def _encode_query(self, query: str):
-        """Returns (backend, model identity, vector).
-
-        Raises AzureEmbeddingError if the encoder is unavailable.
-        """
-        if self.embedder is not None:
-            # An explicitly supplied encoder: the seam tests use. The pipeline
-            # never sets it.
-            detail = getattr(
-                getattr(self.embedder, "settings", None),
-                "model_name",
-                type(self.embedder).__name__,
-            )
-            self.stats.backend = INJECTED_BACKEND
-            self.stats.backend_detail = detail
-            return INJECTED_BACKEND, f"injected:{detail}", self.embedder.embed_query(query)
-
-        settings, vectors = self._embed_azure([query])
-        self.stats.backend = AZURE_BACKEND
-        self.stats.backend_detail = settings.deployment
-        return AZURE_BACKEND, f"azure:{settings.deployment}", vectors[0]
-
-    def _encode_passages(self, texts: list[str], backend: str):
-        """Encode the corpus with the backend the query already used.
-
-        Never re-decides. A corpus encoded by a different model than the query
-        would be ranked by a dot product between two unrelated spaces -- a
-        number between -1 and 1 that is not a similarity.
-        """
-        if backend == AZURE_BACKEND:
-            return self._embed_azure(texts)[1]
-        # Whatever encoded the query encodes the corpus. Building a second
-        # embedder here is how a 128-dim query ends up multiplied against a
-        # 384-dim matrix.
-        return self.embedder.embed_passages(texts)
-
-    def _embed_azure(self, texts: list[str]):
-        """Returns (settings, vectors). Raises rather than falling back."""
-
-        settings = self.azure_settings or AzureEmbeddingSettings.from_env()
-        if not settings.configured:
-            raise AzureEmbeddingNotConfigured(
-                "Azure embeddings are not configured: " + ", ".join(settings.missing())
-            )
-        return settings, AzureEmbedder(settings).embed_batch(texts)
+# def _heading_level(name: str, style_id: str) -> int | None:
+#     """Word heading level for a paragraph style, or None for body text."""
+#     for value, pattern in ((name, _HEADING_NAME), (style_id, _HEADING_ID)):
+#         match = pattern.match(str(value or "").strip())
+#         if match:
+#             return int(match.group(1))
+#     # "Title" heads the document but is not numbered.
+#     if str(style_id or "").strip().casefold() == "title":
+#         return 0
+#     return None
+#
+#
+# def _clean_doc_text(text: str) -> str:
+#     return _WHITESPACE.sub(" ", str(text or "")).strip()
+#
+#
+# # ---- Reading the .docx itself ---------------------------------------------
+# #
+# # A .docx is a zip of XML, and this reads it with the standard library. It used
+# # to go through python-docx, whose lxml dependency ships a native DLL that
+# # Windows Application Control blocks on the deployment machines.
+# #
+# # It began as python-docx 1.1.2's rules reproduced exactly, proven document by
+# # document against python-docx before that was dropped. It now reads what Word
+# # itself shows, which python-docx did not:
+# #
+# #   * Text inside a content control (w:sdt) -- including whole sections, which
+# #     documents built from a template are often wrapped in -- inside a smart
+# #     tag, custom XML markup or a simple field, and at every depth.
+# #   * A tracked insertion not yet accepted, and not a tracked deletion: the
+# #     document as Word's default view shows it. A document carrying either is
+# #     named in a warning, because its text is not settled.
+# #   * A table nested in a cell, flattened into that cell's text.
+# #
+# # Text boxes and headers and footers are still not read.
+# #
+# # A change to these rules changes chunk text, so DOC_READER_VERSION is part of
+# # the Tier-2 cache's key: bump it, and every cache rebuilds.
+# #
+# # Where python-docx raised instead of reading:
+# #
+# #   * A vertically merged cell with no cell above it to continue. python-docx
+# #     raised mid-document, past the guard that skips one unreadable file, and
+# #     took every document down with it. Here it is an empty cell.
+# #   * A merge running down more rows than Python's recursion limit.
+# #   * A macro-enabled document or a template saved with a .docx name, which
+# #     was refused for its content type. Its text is read like any other.
+# #   * An attribute value outside its schema -- a w:default of "yes", a
+# #     w:pStyle with no value -- is read leniently rather than refused.
+# #   * Whatever does still fail, a non-numeric w:gridSpan say, costs only its
+# #     own document: the walk runs inside the guard in `parse_docx`.
+#
+# _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# _REL_OFFICE_DOCUMENT = (
+#     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"
+# )
+# _REL_STYLES = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles"
+#
+#
+# def _break_text(element) -> str:
+#     # A text-wrapping break is a newline; page and column breaks are layout.
+#     return "\n" if element.get(_W + "type", "textWrapping") == "textWrapping" else ""
+#
+#
+# # What each run child contributes. Anything not listed -- deleted text, field
+# # codes, drawings -- contributes nothing.
+# _RUN_TEXT = {
+#     _W + "t": lambda element: element.text or "",
+#     _W + "tab": lambda element: "\t",
+#     _W + "ptab": lambda element: "\t",
+#     _W + "cr": lambda element: "\n",
+#     _W + "br": _break_text,
+#     _W + "noBreakHyphen": lambda element: "-",
+# }
+#
+#
+# def _run_text(run) -> str:
+#     return "".join(_RUN_TEXT[child.tag](child) for child in run if child.tag in _RUN_TEXT)
+#
+#
+# # Containers whose runs are part of the paragraph as Word shows it. Anything
+# # else is skipped, which is what keeps out deleted text (w:del), the old
+# # position of moved text (w:moveFrom) and a content control's properties.
+# _TRANSPARENT = {_W + tag for tag in (
+#     "hyperlink", "smartTag", "customXml", "fldSimple", "ins", "moveTo", "dir", "bdo",
+#     "sdt", "sdtContent",
+# )}
+#
+#
+# def _runs(element):
+#     """Every run in document order, through containers Word shows."""
+#     for child in element:
+#         if child.tag == _W + "r":
+#             yield child
+#         elif child.tag in _TRANSPARENT:
+#             yield from _runs(child)
+#
+#
+# def _paragraph_text(paragraph) -> str:
+#     return "".join(_run_text(run) for run in _runs(paragraph))
+#
+#
+# def _blocks(element):
+#     """Paragraphs and tables in document order, through content controls and
+#     custom XML, at any depth. Nothing else in a body or a cell holds text."""
+#     for child in element:
+#         if child.tag in (_W + "p", _W + "tbl"):
+#             yield child
+#         elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
+#             yield from _blocks(child)
+#
+#
+# def _paragraph_style_id(paragraph) -> str | None:
+#     style = paragraph.find(f"{_W}pPr/{_W}pStyle")
+#     return None if style is None else style.get(_W + "val")
+#
+#
+# class _Styles:
+#     """Paragraph-style lookup, resolved the way python-docx resolves it.
+#
+#     A paragraph with no style id, or one naming a missing style or a style of
+#     another type, takes the default paragraph style; with several defaults the
+#     last one wins, as the spec says. A style with no w:type counts as no type
+#     at all, so it neither matches nor serves as the default.
+#     """
+#
+#     def __init__(self, root) -> None:
+#         self.by_id: dict[str, tuple[str | None, str]] = {}
+#         self.default: tuple[str, str] | None = None
+#         if root is None:
+#             # No styles part. python-docx substituted a template that defines
+#             # Normal and nothing else, so no paragraph in such a file is a
+#             # heading, whatever its pStyle says.
+#             self.default = ("Normal", "Normal")
+#             return
+#         for style in root.findall(_W + "style"):
+#             style_type = style.get(_W + "type")
+#             style_id = style.get(_W + "styleId", "")
+#             name_element = style.find(_W + "name")
+#             name = "" if name_element is None else name_element.get(_W + "val", "")
+#             self.by_id.setdefault(style_id, (style_type, name))
+#             if style_type == "paragraph" and style.get(_W + "default") in ("1", "true", "on"):
+#                 self.default = (name, style_id)
+#
+#     def resolve(self, style_id: str | None) -> tuple[str, str] | None:
+#         """(name, style_id) of the paragraph's effective style, or None."""
+#         if style_id:
+#             found = self.by_id.get(style_id)
+#             if found is not None and found[0] == "paragraph":
+#                 return found[1], style_id
+#         return self.default
+#
+#
+# def _grid_span(cell) -> int:
+#     span = cell.find(f"{_W}tcPr/{_W}gridSpan")
+#     return 1 if span is None else int(span.get(_W + "val", "1"))
+#
+#
+# def _vertical_merge(cell) -> str | None:
+#     merge = cell.find(f"{_W}tcPr/{_W}vMerge")
+#     # Present without a value means "continue", per the schema default.
+#     return None if merge is None else merge.get(_W + "val", "continue")
+#
+#
+# def _grid_before(row) -> int:
+#     before = row.find(f"{_W}trPr/{_W}gridBefore")
+#     return 0 if before is None else int(before.get(_W + "val", "0"))
+#
+#
+# def _cell_text(cell) -> str:
+#     """The cell's paragraphs, and any table nested in it, one row per line."""
+#     lines = []
+#     for block in _blocks(cell):
+#         if block.tag == _W + "p":
+#             lines.append(_paragraph_text(block))
+#         else:
+#             lines.append(_table_text(_table_rows(block)))
+#     return "\n".join(lines)
+#
+#
+# def _row_cells(row):
+#     """A row's cells, including those a content control wraps."""
+#     for child in row:
+#         if child.tag == _W + "tc":
+#             yield child
+#         elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
+#             yield from _row_cells(child)
+#
+#
+# def _table_rows_of(table):
+#     for child in table:
+#         if child.tag == _W + "tr":
+#             yield child
+#         elif child.tag in (_W + "sdt", _W + "sdtContent", _W + "customXml"):
+#             yield from _table_rows_of(child)
+#
+#
+# def _table_rows(table) -> list[list[str]]:
+#     """Each row's cell texts, one entry per grid column the row covers.
+#
+#     A horizontally merged cell repeats once per column it spans; a vertically
+#     merged continuation reads as whatever the cell starting at the same grid
+#     column in the row above read as. Both repeats collapse again in
+#     `_table_text`.
+#
+#     Row by row rather than by recursing upward, as python-docx did, so a merge
+#     down a long table is not limited by Python's recursion depth.
+#     """
+#     rows: list[list[str]] = []
+#     above: dict[int, list[str]] = {}  # grid column -> what the cell starting there read as
+#     for row in _table_rows_of(table):
+#         texts_here: list[str] = []
+#         starts: dict[int, list[str]] = {}
+#         at = _grid_before(row)
+#         for cell in _row_cells(row):
+#             span = _grid_span(cell)
+#             if _vertical_merge(cell) == "continue":
+#                 texts = above.get(at, [""] * span)
+#             else:
+#                 texts = [_cell_text(cell)] * span
+#             starts.setdefault(at, texts)  # the first cell to start at a column is the one found
+#             texts_here.extend(texts)
+#             at += span
+#         rows.append(texts_here)
+#         above = starts
+#     return rows
+#
+#
+# def _iter_blocks(body, styles: _Styles) -> Iterator[tuple[str, object]]:
+#     """Yield ("paragraph", (text, style)) / ("table", rows) in document order.
+#
+#     `document.paragraphs` in python-docx silently omitted every table, and in a
+#     standards document the tables are where the numbers live -- porosity
+#     limits, torque values, acceptance criteria. Walking the body in order is
+#     the only way to get both, in the order a reader would meet them.
+#     """
+#     for child in _blocks(body):
+#         if child.tag == _W + "p":
+#             yield "paragraph", (_paragraph_text(child), styles.resolve(_paragraph_style_id(child)))
+#         else:
+#             yield "table", _table_rows(child)
+#
+#
+# def _table_text(rows: list[list[str]]) -> str:
+#     """Flatten a table to one line per row.
+#
+#     Row-wise with a separator keeps a limits table readable as
+#     "Porosity | 2 percent max", which is the shape the answer is actually in.
+#     """
+#     lines = []
+#     for cells in rows:
+#         # Merged cells repeat their text across the span; collapse the repeats.
+#         deduped: list[str] = []
+#         for cell in (_clean_doc_text(c) for c in cells):
+#             if cell and (not deduped or deduped[-1] != cell):
+#                 deduped.append(cell)
+#         if deduped:
+#             lines.append(" | ".join(deduped))
+#     return "\n".join(lines)
+#
+#
+# def _relationship_target(package, rels_name: str, base: str, rel_type: str) -> str | None:
+#     if rels_name not in package.namelist():
+#         return None
+#     for rel in ET.fromstring(package.read(rels_name)):
+#         if rel.get("Type") == rel_type and rel.get("TargetMode") != "External":
+#             target = rel.get("Target", "")
+#             if target.startswith("/"):
+#                 return target.lstrip("/")
+#             return posixpath.normpath(posixpath.join(base, target))
+#     return None
+#
+#
+# def _read_docx(path: Path):
+#     """The document body and the styles root, found through the package's own
+#     relationships rather than assumed paths."""
+#     with zipfile.ZipFile(path) as package:
+#         main = _relationship_target(package, "_rels/.rels", "", _REL_OFFICE_DOCUMENT)
+#         main = main or "word/document.xml"
+#         document = ET.fromstring(package.read(main))
+#         base = posixpath.dirname(main)
+#         rels = posixpath.join(base, "_rels", posixpath.basename(main) + ".rels")
+#         styles_name = _relationship_target(package, rels, base, _REL_STYLES)
+#         styles = None
+#         if styles_name and styles_name in package.namelist():
+#             styles = ET.fromstring(package.read(styles_name))
+#
+#     body = document.find(_W + "body")
+#     if body is None:
+#         raise ValueError("the document has no body")
+#     if next(body.iter(_W + "ins"), None) is not None or next(body.iter(_W + "del"), None) is not None:
+#         logger.warning(
+#             "%s has tracked changes not yet accepted; read as Word shows them, "
+#             "insertions in and deletions out. Accept or reject them to settle the text.",
+#             path.name,
+#         )
+#     return body, styles
+#
+#
+# def _split_long(text: str, limit: int = MAX_CHUNK_WORDS) -> list[str]:
+#     """Break an over-long passage on sentence boundaries.
+#
+#     A single paragraph can exceed the cap on its own. Splitting mid-sentence
+#     would hand the model a fragment ending in "shall not exceed", so the break
+#     goes at a sentence end and only falls back to a hard word split for prose
+#     that has no sentence ends at all.
+#     """
+#     words = text.split()
+#     if len(words) <= limit:
+#         return [text]
+#
+#     parts: list[str] = []
+#     current: list[str] = []
+#     count = 0
+#     for sentence in _SENTENCE_END.split(text):
+#         length = len(sentence.split())
+#         if count + length > limit and current:
+#             parts.append(" ".join(current))
+#             current, count = [], 0
+#         if length > limit:
+#             # One sentence longer than the cap: split it on words.
+#             chunk_words = sentence.split()
+#             for start in range(0, len(chunk_words), limit):
+#                 parts.append(" ".join(chunk_words[start:start + limit]))
+#             continue
+#         current.append(sentence)
+#         count += length
+#     if current:
+#         parts.append(" ".join(current))
+#     return [p for p in parts if p.strip()]
+#
+#
+# class _Accumulator:
+#     """Collects body text under one heading and flushes it as chunks."""
+#
+#     def __init__(self, document_name: str) -> None:
+#         self.document_name = document_name
+#         self.section = ""
+#         self.buffer: list[str] = []
+#         self.words = 0
+#         self.chunks: list[DocChunk] = []
+#
+#     def set_section(self, trail: Sequence[str]) -> None:
+#         """A heading always ends the previous chunk: a chunk that spanned two
+#         sections could not be cited truthfully."""
+#         self.flush()
+#         # The deepest heading only. The levels above it are almost always the
+#         # document's own title restated -- "0250 Weld Standards > 4.2 Weld Seam
+#         # Cracking" -- which the filename already carries, so the trail would
+#         # spend context tokens repeating what the citation says two words
+#         # earlier.
+#         headings = [t for t in trail if t]
+#         self.section = headings[-1] if headings else ""
+#
+#     def add(self, text: str) -> None:
+#         text = _clean_doc_text(text)
+#         if not text:
+#             return
+#         for part in _split_long(text):
+#             length = len(part.split())
+#             if self.words and self.words + length > MAX_CHUNK_WORDS:
+#                 self.flush()
+#             self.buffer.append(part)
+#             self.words += length
+#             if self.words >= TARGET_CHUNK_WORDS:
+#                 self.flush()
+#
+#     def add_table(self, lines: Sequence[str]) -> None:
+#         """A table, one row per line, never split inside a row.
+#
+#         Each row is added as its own part, so it keeps its own line in the
+#         chunk -- run together, "2 percent max" and the next row's "Porosity"
+#         read as one claim. A table too long for one chunk continues in the
+#         next with its first row repeated, so the columns still have names.
+#         """
+#         rows = [line for line in (_clean_doc_text(x) for x in lines) if line]
+#         for position, line in enumerate(rows):
+#             if position:
+#                 if self.words and self.words + len(line.split()) > MAX_CHUNK_WORDS:
+#                     self.flush()
+#                 if not self.buffer:
+#                     self.add(rows[0])
+#             self.add(line)
+#
+#     def flush(self) -> None:
+#         if not self.buffer:
+#             return
+#         text = "\n".join(self.buffer).strip()
+#         self.buffer, self.words = [], 0
+#         if len(text.split()) < MIN_USABLE_WORDS:
+#             return
+#         self.chunks.append(
+#             DocChunk(document=self.document_name, section=self.section, text=text)
+#         )
+#
+#
+# def parse_docx(path: Path | str) -> list[DocChunk]:
+#     """Parse one .docx into section-bounded chunks."""
+#     path = Path(path)
+#     try:
+#         body, styles_root = _read_docx(path)
+#         # Walked inside the guard, not after it: malformed markup surfaces
+#         # while walking, and an error escaping from here would make Tier 2
+#         # unavailable for the whole run rather than lose this one document.
+#         blocks = list(_iter_blocks(body, _Styles(styles_root)))
+#     except Exception as exc:
+#         # A corrupt file, a password-protected one, a .doc renamed to .docx, a
+#         # table whose markup does not add up -- each fails differently, and the
+#         # caller only needs "this one is unusable".
+#         raise DocParseError(f"Could not read {path.name!r}: {exc}") from exc
+#
+#     accumulator = _Accumulator(path.name)
+#     trail: list[str] = []
+#
+#     for kind, block in blocks:
+#         if kind == "table":
+#             accumulator.add_table(_table_text(block).split("\n"))
+#             continue
+#
+#         text, style = block
+#         level = _heading_level(*style) if style else None
+#         text = _clean_doc_text(text)
+#         if level is None:
+#             accumulator.add(text)
+#             continue
+#         if not text:
+#             continue
+#         # Maintain the heading trail: a level-2 heading replaces any deeper
+#         # heading but keeps its level-1 parent.
+#         del trail[level:]
+#         while len(trail) < level:
+#             trail.append("")
+#         trail.append(text)
+#         accumulator.set_section(trail)
+#
+#     accumulator.flush()
+#     logger.info("Parsed %s into %d chunk(s)", path.name, len(accumulator.chunks))
+#     return accumulator.chunks
+#
+#
+# def iter_doc_files(directory: Path | str) -> list[Path]:
+#     """The .docx files in a directory, sorted, with legacy .doc refused.
+#
+#     A .doc is not a zip container, so the reader here cannot open it. The only
+#     way to read one on Windows is to drive Word through COM automation, which
+#     on a headless robot blocks on a modal dialog and hangs the run rather than
+#     failing it -- so the file is named in a warning and skipped.
+#     """
+#     directory = Path(directory)
+#     if not directory.is_dir():
+#         return []
+#
+#     legacy = sorted(
+#         p.name for p in directory.iterdir()
+#         if p.is_file() and p.suffix.casefold() == LEGACY_DOC_SUFFIX
+#     )
+#     if legacy:
+#         logger.warning(
+#             "Ignoring %d legacy .doc file(s); convert them to .docx to include them: %s",
+#             len(legacy),
+#             ", ".join(legacy),
+#         )
+#
+#     return sorted(
+#         p for p in directory.iterdir()
+#         if p.is_file()
+#         and p.suffix.casefold() == DOCX_SUFFIX
+#         # Word writes ~$name.docx lock files beside open documents. They are
+#         # not readable as documents and their presence is an accident of
+#         # someone having the file open.
+#         and not p.name.startswith("~$")
+#     )
+#
+#
+# # =============================================================================
+# # Tier 2: the standards vector cache
+# # =============================================================================
+# #
+# # Tier 2 -- the 0250 standards corpus: cache, then search.
+# #
+# # Tier 1's history lives in its own store (see "The history store"). Tier 2
+# # searches the *same* standards corpus on every ticket, so embedding it per
+# # ticket would pay the same cost forever. It is embedded once and cached on
+# # disk, keyed by a hash of the documents themselves:
+# # edit a document and the next run rebuilds, touch nothing and the next run loads
+# # vectors in milliseconds.
+# #
+# # Two caches, never one. A threshold and a vector both belong to a single
+# # embedding space, so `0250_cache_azure.npz` and `0250_cache_injected.npz` are
+# # separate files and a run reads whichever matches the encoder that actually
+# # answered. Mixing them would compute cosines between unrelated spaces and return
+# # numbers that look like similarities.
+# #
+# # Only the azure cache is written in production. An encoder passed through the
+# # `embedder=` seam writes `0250_cache_injected.npz` instead, so vectors from a
+# # stand-in can never be read back as though they shared Azure's space.
+#
+# # Where the standards live. Relative to the working directory, so the UiPath
+# # Performer's project folder is the root, same as every other path the robot
+# # passes.
+# DEFAULT_DOCS_DIR = Path("data/0250_docs")
+#
+# CACHE_FILENAMES = {
+#     "azure": "0250_cache_azure.npz",
+#     "injected": "0250_cache_injected.npz",
+# }
+#
+#
+# # How many chunks reach the model. The spec's 3-5: enough that a defect
+# # described in one section and dispositioned in the next is still covered,
+# # few enough that the Actor cannot quietly blend four unrelated standards.
+# TIER2_TOP_K = 5
+#
+#
+# # Tier 2 has its own threshold, not Tier 1's, and the gap is not a detail.
+# #
+# # The comparison differs in kind. Tier 1 matches one short defect sentence
+# # against another; Tier 2 matches a defect sentence against 300 words of
+# # standards prose that answers it without resembling it, so its scores run
+# # structurally lower. Measured with the since-removed bge-small encoder: a
+# # chunk that genuinely answered the ticket scored 0.78, an adjacent section
+# # 0.67 and an unrelated standard 0.52, against a Tier-1 gate of 0.89 that
+# # would have rejected the right chunk on every ticket.
+# #
+# # PROVISIONAL, and doubly so: never measured on Azure, and derived from Tier
+# # 1's former Azure gate of 0.50 scaled by that bge-small Tier-1:Tier-2 ratio
+# # (0.62/0.89). Run the batch evaluator against the real deployment before
+# # trusting it.
+# TIER2_AZURE_THRESHOLD = 0.35
+#
+# CACHE_FORMAT = 2
+# # The .docx reading rules the cached chunks were made with. Bump it whenever
+# # `parse_docx` or what it calls would produce different chunk text: a cache from
+# # older rules is then rebuilt rather than served.
+# DOC_READER_VERSION = 2
+#
+#
+# @dataclass(frozen=True, slots=True)
+# class ScoredChunk:
+#     """A chunk that survived the Tier-2 gate."""
+#
+#     chunk: DocChunk
+#     score: float
+#
+#     @property
+#     def citation(self) -> str:
+#         return self.chunk.citation
+#
+#     @property
+#     def confidence_percent(self) -> int:
+#
+#         return score_to_percent(self.score)
+#
+#
+# @dataclass
+# class Tier2Stats:
+#     """What Tier 2 did, for the status sheet and for latency work."""
+#
+#     documents: int = 0
+#     chunks: int = 0
+#     # "hit" | "rebuilt" | "absent" -- absent means there was nothing to search.
+#     cache_state: str = "absent"
+#     backend: str = ""
+#     backend_detail: str = ""
+#     threshold_used: float = 0.0
+#     top_score: float = 0.0
+#     qualified: int = 0
+#     build_seconds: float = 0.0
+#     query_seconds: float = 0.0
+#     # The best-scoring chunks, gate or no gate. Tier 1's `top_candidates`
+#     # twin, and kept out of `as_dict()` for the same reason.
+#     top_chunks: tuple["ScoredChunk", ...] = ()
+#
+#     def as_dict(self) -> dict[str, Any]:
+#         return {
+#             "documents": self.documents,
+#             "chunks": self.chunks,
+#             "cache_state": self.cache_state,
+#             "backend": self.backend,
+#             "backend_detail": self.backend_detail,
+#             "threshold_used": self.threshold_used,
+#             "top_score": round(self.top_score, 4),
+#             "qualified": self.qualified,
+#             "build_seconds": round(self.build_seconds, 3),
+#             "query_seconds": round(self.query_seconds, 3),
+#         }
+#
+#
+# # ------------------------------------------------------------------ hashing
+#
+#
+# def corpus_hash(paths: Sequence[Path]) -> str:
+#     """SHA-256 over the whole corpus: names, sizes and bytes.
+#
+#     Names are hashed as well as contents so that renaming a document -- which
+#     changes every citation it produces -- invalidates the cache, even though not
+#     one byte of its text moved.
+#     """
+#     digest = hashlib.sha256()
+#     for path in sorted(paths, key=lambda p: p.name.casefold()):
+#         digest.update(path.name.encode("utf-8"))
+#         digest.update(b"\x00")
+#         data = path.read_bytes()
+#         digest.update(str(len(data)).encode("ascii"))
+#         digest.update(b"\x00")
+#         digest.update(data)
+#     return digest.hexdigest()
+#
+#
+# # -------------------------------------------------------------- cache files
+#
+#
+# def _cache_path(cache_dir: Path, backend: str) -> Path:
+#     return Path(cache_dir) / CACHE_FILENAMES[backend]
+#
+#
+# def load_cache(path: Path, expected_hash: str, expected_model: str):
+#     """Return (chunks, vectors) if the cache is valid, else None.
+#
+#     Validated on the corpus hash *and* the model identity. The two cache files
+#     separate Azure from local, but a deployment swapped from
+#     text-embedding-3-large to -small keeps the same filename while producing a
+#     different space -- so the model that wrote the vectors is recorded and
+#     checked.
+#     """
+#     import numpy as np
+#
+#     if not path.exists():
+#         return None
+#     try:
+#         # allow_pickle stays off: a cache file is data, and a pickle loader
+#         # would execute whatever it was handed.
+#         with np.load(path, allow_pickle=False) as archive:
+#             meta = json.loads(str(archive["meta"]))
+#             if meta.get("format") != CACHE_FORMAT:
+#                 logger.info("%s is an older cache format; rebuilding", path.name)
+#                 return None
+#             if meta.get("reader") != DOC_READER_VERSION:
+#                 logger.info("%s was read under older .docx rules; rebuilding", path.name)
+#                 return None
+#             if meta.get("corpus_hash") != expected_hash:
+#                 logger.info("%s is stale (documents changed); rebuilding", path.name)
+#                 return None
+#             if meta.get("model") != expected_model:
+#                 logger.info(
+#                     "%s was written by %r, now running %r; rebuilding",
+#                     path.name, meta.get("model"), expected_model,
+#                 )
+#                 return None
+#             vectors = np.asarray(archive["vectors"], dtype=np.float32)
+#             documents = archive["documents"]
+#             sections = archive["sections"]
+#             texts = archive["texts"]
+#     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+#         # A truncated or hand-edited cache is a rebuild, not a failure: the
+#         # documents on disk are always the source of truth.
+#         logger.warning("Ignoring unreadable cache %s: %s", path.name, exc)
+#         return None
+#
+#     if not (len(documents) == len(sections) == len(texts) == len(vectors)):
+#         logger.warning("Ignoring inconsistent cache %s", path.name)
+#         return None
+#
+#     chunks = [
+#         DocChunk(document=str(d), section=str(s), text=str(t))
+#         for d, s, t in zip(documents, sections, texts)
+#     ]
+#     return chunks, vectors
+#
+#
+# def save_cache(path: Path, chunks: Sequence[DocChunk], vectors, meta: dict[str, Any]) -> None:
+#     """Write atomically, so a killed process never leaves a half cache."""
+#     import numpy as np
+#
+#     path = Path(path)
+#     path.parent.mkdir(parents=True, exist_ok=True)
+#     handle, tmp_path = tempfile.mkstemp(dir=path.parent, suffix=".npz")
+#     os.close(handle)
+#     try:
+#         np.savez_compressed(
+#             tmp_path,
+#             vectors=np.asarray(vectors, dtype=np.float32),
+#             documents=np.array([c.document for c in chunks]),
+#             sections=np.array([c.section for c in chunks]),
+#             texts=np.array([c.text for c in chunks]),
+#             meta=np.array(json.dumps(meta)),
+#         )
+#         # mkstemp made the file; savez_compressed appends .npz when the target
+#         # has no suffix, but ours does, so the path is used verbatim.
+#         os.replace(tmp_path, path)
+#     except BaseException:
+#         Path(tmp_path).unlink(missing_ok=True)
+#         raise
+#
+#
+# # ------------------------------------------------------------------ the tier
+#
+#
+# def build_query(ticket: IncomingTicket) -> str:
+#     """The enriched Tier-2 query.
+#
+#     Issue_Type is prepended because a standards corpus is organised by issue
+#     class -- welding, packaging, plating -- while a defect sentence often names
+#     only the symptom. It costs a little raw similarity (0.8191 -> 0.7800 on the
+#     measured example, since the header tokens are not defect language) and buys
+#     discrimination between two standards that describe the same symptom under
+#     different issue classes.
+#     """
+#     issue = ticket.issue_type.strip()
+#     defect = ticket.problem_description.strip()
+#     if not issue:
+#         return f"Defect: {defect}"
+#     return f"Issue Type: {issue} | Defect: {defect}"
+#
+#
+# @dataclass
+# class DocRetriever:
+#     """Search the 0250 corpus for chunks that address the ticket."""
+#
+#     docs_dir: Path | str = DEFAULT_DOCS_DIR
+#     # Caches live beside the documents by default: one folder to copy to a new
+#     # machine, one folder to clear when something looks wrong.
+#     cache_dir: Path | str | None = None
+#     azure_settings: Any = None
+#     azure_threshold: float = TIER2_AZURE_THRESHOLD
+#     confidence_threshold: float | None = None
+#     top_k: int = TIER2_TOP_K
+#     # Injection seam for tests. The pipeline never sets it.
+#     #
+#     # `force_backend` used to live here, to stop Tier 2 re-probing Azure after
+#     # Tier 1 had already fallen back. With no fallback there is nothing to
+#     # re-probe: Tier 1 either embedded through Azure, in which case Tier 2 will
+#     # too, or the run ended before Tier 2 was reached.
+#     embedder: Embedder | None = None
+#     stats: Tier2Stats = field(default_factory=Tier2Stats)
+#
+#     @property
+#     def documents(self) -> list[Path]:
+#         """The corpus, listed once per instance.
+#
+#         Memoised because the listing warns about any legacy .doc it finds, and
+#         `available` plus `retrieve` would otherwise emit that warning twice for
+#         every ticket.
+#         """
+#         cached = getattr(self, "_documents", None)
+#         if cached is None:
+#             cached = iter_doc_files(self.docs_dir)
+#             self._documents = cached
+#         return cached
+#
+#     @property
+#     def available(self) -> bool:
+#         """False when there is nothing to search.
+#
+#         A deployment with no 0250 folder is the normal case until the documents
+#         are loaded, so its absence is not an error -- Tier 2 simply does not run
+#         and the ticket reports the Tier-1 outcome it would always have reported.
+#         """
+#         return bool(self.documents)
+#
+#     def retrieve(self, ticket: IncomingTicket) -> list[ScoredChunk]:
+#         """Top-k chunks above the Tier-2 gate, best first."""
+#         import numpy as np
+#
+#         paths = self.documents
+#         self.stats.documents = len(paths)
+#         if not paths:
+#             self.stats.cache_state = "absent"
+#             return []
+#
+#         query = build_query(ticket)
+#         started = time.time()
+#         prepared = self._prepare(paths, query)
+#         if prepared is None:
+#             return []
+#         chunks, matrix, query_vector = prepared
+#         self.stats.query_seconds = time.time() - started
+#
+#         threshold = self.confidence_threshold
+#         if threshold is None:
+#             # One embedding space in production, so one default gate. An
+#             # injected encoder has no measured threshold of its own; a caller
+#             # that needs a different one passes confidence_threshold.
+#             threshold = self.azure_threshold
+#         self.stats.threshold_used = threshold
+#
+#         similarities = matrix @ query_vector
+#         order = np.argsort(-similarities)
+#
+#         scored = [
+#             ScoredChunk(chunk=chunks[i], score=float(min(max(similarities[i], 0.0), 1.0)))
+#             for i in order[: max(self.top_k, 1)]
+#         ]
+#         self.stats.top_score = scored[0].score if scored else 0.0
+#         self.stats.top_chunks = tuple(scored[:CASCADE_LIMIT])
+#         qualified = [s for s in scored if s.score >= threshold]
+#         self.stats.qualified = len(qualified)
+#
+#         logger.info(
+#             "Tier 2: %d chunk(s) from %d document(s) via %s; top %.4f, %d at or above %.2f",
+#             len(chunks), len(paths), self.stats.backend,
+#             self.stats.top_score, len(qualified), threshold,
+#         )
+#         return qualified
+#
+#     # -- corpus preparation ------------------------------------------------
+#
+#     def _prepare(self, paths: list[Path], query: str):
+#         """Return (chunks, matrix, query_vector), or None if unusable.
+#
+#         The query is encoded first, deliberately. It is one short text, so it
+#         is the cheapest possible probe of whether Azure is answering -- and its
+#         answer decides which cache file is the right one to read.
+#         """
+#         import numpy as np
+#
+#         digest = corpus_hash(paths)
+#         cache_dir = Path(self.cache_dir) if self.cache_dir else Path(self.docs_dir)
+#
+#         backend, model, query_vector = self._encode_query(query)
+#
+#         cached = load_cache(_cache_path(cache_dir, backend), digest, model)
+#         if cached is not None:
+#             chunks, matrix = cached
+#             self.stats.cache_state = "hit"
+#             self.stats.chunks = len(chunks)
+#             logger.info("Tier 2 cache hit: %d chunk(s) loaded from disk", len(chunks))
+#             return chunks, matrix, np.asarray(query_vector, dtype=np.float32)
+#
+#         chunks = self._parse_all(paths)
+#         if not chunks:
+#             self.stats.cache_state = "absent"
+#             return None
+#
+#         started = time.time()
+#         vectors = self._encode_passages([c.embed_text for c in chunks], backend)
+#         matrix = np.asarray(vectors, dtype=np.float32)
+#         self.stats.build_seconds = time.time() - started
+#         self.stats.cache_state = "rebuilt"
+#         self.stats.chunks = len(chunks)
+#
+#         try:
+#             save_cache(
+#                 _cache_path(cache_dir, backend),
+#                 chunks,
+#                 matrix,
+#                 {
+#                     "format": CACHE_FORMAT,
+#                     "reader": DOC_READER_VERSION,
+#                     "corpus_hash": digest,
+#                     "backend": backend,
+#                     "model": model,
+#                     "chunks": len(chunks),
+#                     "documents": [p.name for p in paths],
+#                     "dimension": int(matrix.shape[1]) if matrix.size else 0,
+#                     "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+#                 },
+#             )
+#             logger.info(
+#                 "Tier 2 cache rebuilt: %d chunk(s) from %d document(s) in %.1fs",
+#                 len(chunks), len(paths), self.stats.build_seconds,
+#             )
+#         except OSError as exc:
+#             # A read-only deployment still works, it just re-embeds every run.
+#             logger.warning("Could not write the Tier-2 cache: %s", exc)
+#
+#         return chunks, matrix, np.asarray(query_vector, dtype=np.float32)
+#
+#     def _parse_all(self, paths: list[Path]) -> list[DocChunk]:
+#         """Parse every document. One bad file does not lose the corpus."""
+#         chunks: list[DocChunk] = []
+#         for path in paths:
+#             try:
+#                 chunks.extend(parse_docx(path))
+#             except DocParseError as exc:
+#                 logger.warning("Skipping %s: %s", path.name, exc)
+#         if not chunks:
+#             logger.warning(
+#                 "No usable text in %d document(s) under %s", len(paths), self.docs_dir
+#             )
+#         return chunks
+#
+#     # -- encoding ----------------------------------------------------------
+#
+#     def _encode_query(self, query: str):
+#         """Returns (backend, model identity, vector).
+#
+#         Raises AzureEmbeddingError if the encoder is unavailable.
+#         """
+#         if self.embedder is not None:
+#             # An explicitly supplied encoder: the seam tests use. The pipeline
+#             # never sets it.
+#             detail = getattr(
+#                 getattr(self.embedder, "settings", None),
+#                 "model_name",
+#                 type(self.embedder).__name__,
+#             )
+#             self.stats.backend = INJECTED_BACKEND
+#             self.stats.backend_detail = detail
+#             return INJECTED_BACKEND, f"injected:{detail}", self.embedder.embed_query(query)
+#
+#         settings, vectors = self._embed_azure([query])
+#         self.stats.backend = AZURE_BACKEND
+#         self.stats.backend_detail = settings.deployment
+#         return AZURE_BACKEND, f"azure:{settings.deployment}", vectors[0]
+#
+#     def _encode_passages(self, texts: list[str], backend: str):
+#         """Encode the corpus with the backend the query already used.
+#
+#         Never re-decides. A corpus encoded by a different model than the query
+#         would be ranked by a dot product between two unrelated spaces -- a
+#         number between -1 and 1 that is not a similarity.
+#         """
+#         if backend == AZURE_BACKEND:
+#             return self._embed_azure(texts)[1]
+#         # Whatever encoded the query encodes the corpus. Building a second
+#         # embedder here is how a 128-dim query ends up multiplied against a
+#         # 384-dim matrix.
+#         return self.embedder.embed_passages(texts)
+#
+#     def _embed_azure(self, texts: list[str]):
+#         """Returns (settings, vectors). Raises rather than falling back."""
+#
+#         settings = self.azure_settings or AzureEmbeddingSettings.from_env()
+#         if not settings.configured:
+#             raise AzureEmbeddingNotConfigured(
+#                 "Azure embeddings are not configured: " + ", ".join(settings.missing())
+#             )
+#         return settings, AzureEmbedder(settings).embed_batch(texts)
+# END 0250 OUT OF SCOPE
 
 
 # =============================================================================
@@ -3686,42 +3711,44 @@ def untransferable_references(text: str) -> list[str]:
     return findings
 
 
-def critique_for(findings: list[str], misattributed: list[str] | None = None) -> str:
-    """Turn findings into an instruction the Actor can act on.
-
-    Both kinds arrive in one critique rather than two, so a draft carrying both
-    problems is rewritten once instead of burning two of its three attempts.
-    """
-    parts: list[str] = []
-
-    if findings:
-        parts.append(
-            f"The draft carries {len(findings)} reference(s) that exist only in "
-            f"the historical record and are not true of this ticket: "
-            f"{'; '.join(findings)}. "
-            "Remove each one. State the action without the reference where the "
-            "step is still meaningful on its own, and drop the step entirely "
-            "where it is not. Being present in the historical solutions does "
-            "not make these transferable -- they describe a different ticket."
-        )
-
-    if misattributed:
-        parts.append(
-            f"The draft tells the supplier to perform {len(misattributed)} "
-            f"action(s) that only the customer can perform: "
-            f"{'; '.join(misattributed)}. "
-            "The supplier may request these; they cannot grant them. Rewrite "
-            "each as an outcome the supplier awaits -- 'An ESW has been "
-            "requested; do not ship until it is approved' -- or drop the step. "
-            "The historical text is an internal engineer's own note, so it "
-            "reads as an instruction to themselves, not to the supplier."
-        )
-
-    parts.append(
-        "If what remains is no action the supplier could actually perform, "
-        f"answer '{SOLUTION_NOT_FOUND}' instead."
-    )
-    return " ".join(parts)
+# 0250 OUT OF SCOPE: critique_for, which turned the gates' findings into the Actor's rewrite instructions.
+# def critique_for(findings: list[str], misattributed: list[str] | None = None) -> str:
+#     """Turn findings into an instruction the Actor can act on.
+#
+#     Both kinds arrive in one critique rather than two, so a draft carrying both
+#     problems is rewritten once instead of burning two of its three attempts.
+#     """
+#     parts: list[str] = []
+#
+#     if findings:
+#         parts.append(
+#             f"The draft carries {len(findings)} reference(s) that exist only in "
+#             f"the historical record and are not true of this ticket: "
+#             f"{'; '.join(findings)}. "
+#             "Remove each one. State the action without the reference where the "
+#             "step is still meaningful on its own, and drop the step entirely "
+#             "where it is not. Being present in the historical solutions does "
+#             "not make these transferable -- they describe a different ticket."
+#         )
+#
+#     if misattributed:
+#         parts.append(
+#             f"The draft tells the supplier to perform {len(misattributed)} "
+#             f"action(s) that only the customer can perform: "
+#             f"{'; '.join(misattributed)}. "
+#             "The supplier may request these; they cannot grant them. Rewrite "
+#             "each as an outcome the supplier awaits -- 'An ESW has been "
+#             "requested; do not ship until it is approved' -- or drop the step. "
+#             "The historical text is an internal engineer's own note, so it "
+#             "reads as an instruction to themselves, not to the supplier."
+#         )
+#
+#     parts.append(
+#         "If what remains is no action the supplier could actually perform, "
+#         f"answer '{SOLUTION_NOT_FOUND}' instead."
+#     )
+#     return " ".join(parts)
+# END 0250 OUT OF SCOPE
 
 
 # =============================================================================
@@ -3861,307 +3888,309 @@ async def score_intent(
     )
 
 
-# =============================================================================
-# The Actor/Judge loop
-# =============================================================================
+# 0250 OUT OF SCOPE: the Actor/Judge loop, a whole section, which only Tier 2 used.
+# # =============================================================================
+# # The Actor/Judge loop
+# # =============================================================================
+# #
+# # Component C -- the Actor / Judge generate-audit-refine loop.
+# #
+# # Circuit breaker: MAX_ATTEMPTS total passes (1 draft + 2 refinements). A draft
+# # that still fails the Judge on the final attempt is discarded outright; the
+# # pipeline falls back to "Solution not found." rather than shipping unverified
+# # text to a supplier.
 #
-# Component C -- the Actor / Judge generate-audit-refine loop.
+# TIER_HISTORICAL = "historical"
+# TIER_DOCUMENTATION = "0250"
 #
-# Circuit breaker: MAX_ATTEMPTS total passes (1 draft + 2 refinements). A draft
-# that still fails the Judge on the final attempt is discarded outright; the
-# pipeline falls back to "Solution not found." rather than shipping unverified
-# text to a supplier.
-
-TIER_HISTORICAL = "historical"
-TIER_DOCUMENTATION = "0250"
-
-
-@dataclass(frozen=True, slots=True)
-class Draft:
-    recommendation: str
-    justification: str
-
-    @property
-    def is_abstention(self) -> bool:
-        """The Actor may decline when the precedent does not fit the problem."""
-        return self.recommendation.strip().rstrip(".").casefold() == (
-            SOLUTION_NOT_FOUND.rstrip(".").casefold()
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class Verdict:
-    passed: bool
-    critique: str = ""
-
-
-@dataclass(frozen=True, slots=True)
-class Grounding:
-    """The evidence one loop run is allowed to draw on, and how to render it.
-
-    Both tiers share one loop: the same circuit breaker, the same fail-closed
-    Judge, the same abstention handling. Only the evidence and its prompts
-    differ, so those are the parameters rather than a forked implementation --
-    a second copy of the loop would be a second place for the retry limit to
-    drift.
-    """
-
-    items: Sequence[Any]
-    actor_messages: Callable[..., list[dict[str, str]]]
-    judge_messages: Callable[..., list[dict[str, str]]]
-    # What to report when the Actor declines. Tier 1 and Tier 2 decline for
-    # different reasons and the status sheet should say which.
-    abstention_reason: str
-    tier: str = TIER_HISTORICAL
-
-
-def documentation_grounding(chunks: Sequence[Any]) -> Grounding:
-    return Grounding(
-        items=chunks,
-        actor_messages=build_tier2_actor_messages,
-        judge_messages=build_tier2_judge_messages,
-        abstention_reason=(
-            "The 0250 standards retrieved do not address this defect."
-        ),
-        tier=TIER_DOCUMENTATION,
-    )
-
-
-# Why the loop stopped, as a value rather than as prose.
 #
-# `failure_reason` is written for a person and reads differently for every
-# cause, so counting causes across a batch meant pattern-matching English. The
-# business question behind that count -- "are your checks the reason we get so
-# few recommendations, or is it the archive?" -- deserves an answer that is
-# tallied rather than argued, and these are what make it tallyable.
-STOP_ACTOR_ABSTAINED = "ACTOR_ABSTAINED"
-STOP_GATE_UNTRANSFERABLE = "GATE_UNTRANSFERABLE"
-STOP_GATE_MISATTRIBUTED = "GATE_MISATTRIBUTED"
-STOP_JUDGE_REFUSED = "JUDGE_REFUSED"
-STOP_INFRASTRUCTURE = "INFRASTRUCTURE"
-
-
-def _sanitised(draft: Draft, sps_id: str) -> Draft:
-    """Drop a justification that carries the record's own baggage.
-
-    Everything above audits `recommendation`; nothing audited `justification`,
-    and that field is written to the workbook a reviewer reads. So a spotless
-    recommendation could ship beside "Based on SPS-100, for which ESW#20033465
-    was submitted; see the attachment" -- text the very same gate rejects when
-    it is handed it.
-
-    Blanked rather than rewritten, because both tiers already substitute a
-    generated sentence for an empty justification. Blanking therefore needs no
-    new code path, no second model call and no retry.
-
-    And blanked rather than treated as a rejection, because the costs are not
-    symmetric. The recommendation is already clean by this point; throwing it
-    away over its rationale would spend a retry, and often the whole ticket, to
-    fix prose that is context for the reviewer rather than the text sent on.
-    """
-    findings = untransferable_references(draft.justification) + misattributed_actions(
-        draft.justification
-    )
-    if not findings:
-        return draft
-
-    logger.warning(
-        "Ticket %r: justification discarded, it carried %s",
-        sps_id,
-        "; ".join(findings),
-    )
-    return replace(draft, justification="")
-
-
-@dataclass(slots=True)
-class LoopOutcome:
-    """Result plus the audit trail an admin reviewer may need to see."""
-
-    draft: Draft | None
-    attempts: int
-    critiques: list[str] = field(default_factory=list)
-    failure_reason: str = ""
-    # One of the STOP_* values above, or "" on success.
-    stop_reason: str = ""
-    # True when the loop stopped because a dependency was unavailable rather
-    # than because the content failed review. The caller needs this to tell an
-    # Azure outage apart from a legitimate refusal.
-    infrastructure_failure: bool = False
-    # Which evidence produced this outcome. The status sheet and the result
-    # workbook both report it, so a reviewer can see whether a recommendation
-    # came from precedent or from a standard.
-    tier: str = TIER_HISTORICAL
-
-    @property
-    def succeeded(self) -> bool:
-        return self.draft is not None
-
-
-class ActorCriticLoop:
-    def __init__(
-        self,
-        client: ChatClient,
-        settings: LLMSettings | None = None,
-    ) -> None:
-        self.client = client
-        self.settings = settings or LLMSettings()
-
-    async def run_grounded(
-        self,
-        ticket: IncomingTicket,
-        grounding: Grounding,
-    ) -> LoopOutcome:
-        """Generate, audit and refine against whatever evidence is supplied."""
-        max_attempts = max(1, self.settings.max_attempts)
-        critique: str | None = None
-        previous_draft: str | None = None
-        critiques: list[str] = []
-        # What rejected the most recent draft. The circuit breaker reports it,
-        # because "failed the audit three times" does not say whether a regex
-        # or the Judge was doing the failing, and those lead to different fixes.
-        last_stop = ""
-
-        for attempt in range(1, max_attempts + 1):
-            try:
-                draft = await self._act(ticket, grounding, critique, previous_draft)
-            except LLMError as exc:
-                logger.warning("Ticket %r attempt %d: Actor failed: %s", ticket.sps_id, attempt, exc)
-                return LoopOutcome(
-                    draft=None,
-                    attempts=attempt,
-                    critiques=critiques,
-                    failure_reason=f"Generation failed: {exc}",
-                    stop_reason=STOP_INFRASTRUCTURE,
-                    infrastructure_failure=True,
-                    tier=grounding.tier,
-                )
-
-            if draft.is_abstention:
-                # The Actor judged the precedent inapplicable. Retrying would
-                # only pressure it into inventing something.
-                logger.info("Ticket %r attempt %d: Actor abstained", ticket.sps_id, attempt)
-                return LoopOutcome(
-                    draft=None,
-                    attempts=attempt,
-                    critiques=critiques,
-                    failure_reason=grounding.abstention_reason,
-                    stop_reason=STOP_ACTOR_ABSTAINED,
-                    tier=grounding.tier,
-                )
-
-            # Deterministic gate, deliberately BEFORE the Judge. It is local and
-            # free where the Judge is a paid network call, and unlike the Judge
-            # it cannot talk itself round: CHECK 1 has just taught the model
-            # that anything drawn from the source is acceptable, which is
-            # precisely why "ESW#20033465 is submitted for these issues" passed
-            # an audit it should have failed. A rewrite is fed back through the
-            # same critique path the Judge uses, so the circuit breaker still
-            # bounds the retries.
-            leaks = untransferable_references(draft.recommendation)
-            misattributed = misattributed_actions(draft.recommendation)
-            if leaks or misattributed:
-                logger.info(
-                    "Ticket %r attempt %d rejected locally: %s",
-                    ticket.sps_id, attempt, "; ".join(leaks + misattributed),
-                )
-                # One critique covering both, so a draft with both problems is
-                # rewritten once rather than burning two of its three attempts.
-                feedback = critique_for(leaks, misattributed)
-                # Leaks win when both fired. Arbitrary but fixed, so the tally
-                # is stable; `failure_reason` still names every fragment found.
-                last_stop = (
-                    STOP_GATE_UNTRANSFERABLE if leaks else STOP_GATE_MISATTRIBUTED
-                )
-                critiques.append(feedback)
-                critique = feedback
-                previous_draft = draft.recommendation
-                continue
-
-            try:
-                verdict = await self._judge(ticket, grounding, draft.recommendation)
-            except LLMError as exc:
-                logger.warning("Ticket %r attempt %d: Judge failed: %s", ticket.sps_id, attempt, exc)
-                # An unverified draft is never shipped: a Judge outage fails closed.
-                return LoopOutcome(
-                    draft=None,
-                    attempts=attempt,
-                    critiques=critiques,
-                    failure_reason=f"Compliance audit unavailable: {exc}",
-                    stop_reason=STOP_INFRASTRUCTURE,
-                    infrastructure_failure=True,
-                    tier=grounding.tier,
-                )
-
-            if verdict.passed:
-                logger.info("Ticket %r: draft passed audit on attempt %d", ticket.sps_id, attempt)
-                return LoopOutcome(
-                    draft=_sanitised(draft, ticket.sps_id),
-                    attempts=attempt,
-                    critiques=critiques,
-                    tier=grounding.tier,
-                )
-
-            logger.info(
-                "Ticket %r attempt %d rejected: %s", ticket.sps_id, attempt, verdict.critique
-            )
-            last_stop = STOP_JUDGE_REFUSED
-            critiques.append(verdict.critique)
-            critique = verdict.critique
-            previous_draft = draft.recommendation
-
-        logger.warning(
-            "Ticket %r: circuit breaker tripped after %d attempts", ticket.sps_id, max_attempts
-        )
-        return LoopOutcome(
-            draft=None,
-            attempts=max_attempts,
-            critiques=critiques,
-            failure_reason=(
-                f"Draft failed the compliance audit on all {max_attempts} attempts."
-                + (f" Last critique: {critiques[-1]}" if critiques else "")
-            ),
-            stop_reason=last_stop or STOP_JUDGE_REFUSED,
-            tier=grounding.tier,
-        )
-
-    async def _act(
-        self,
-        ticket: IncomingTicket,
-        grounding: Grounding,
-        critique: str | None,
-        previous_draft: str | None,
-    ) -> Draft:
-
-        messages = grounding.actor_messages(
-            ticket, grounding.items, critique, previous_draft
-        )
-        drafted = await self.client.complete_model(messages, ActorDraft)
-        recommendation = drafted.recommendation.strip()
-        if not recommendation:
-            raise LLMError("Actor returned an empty recommendation")
-        return Draft(
-            recommendation=recommendation,
-            justification=drafted.justification.strip(),
-        )
-
-    async def _judge(
-        self,
-        ticket: IncomingTicket,
-        grounding: Grounding,
-        draft: str,
-    ) -> Verdict:
-
-        messages = grounding.judge_messages(ticket, grounding.items, draft)
-        # The Literal["PASS", "FAIL"] on JudgeVerdict means an unrecognised
-        # status fails validation and raises rather than being read as a pass.
-        verdict = await self.client.complete_model(messages, JudgeVerdict)
-        if verdict.status == "PASS":
-            return Verdict(passed=True)
-        return Verdict(
-            passed=False,
-            critique=verdict.critique.strip()
-            or "The draft was rejected without a stated reason.",
-        )
+# @dataclass(frozen=True, slots=True)
+# class Draft:
+#     recommendation: str
+#     justification: str
+#
+#     @property
+#     def is_abstention(self) -> bool:
+#         """The Actor may decline when the precedent does not fit the problem."""
+#         return self.recommendation.strip().rstrip(".").casefold() == (
+#             SOLUTION_NOT_FOUND.rstrip(".").casefold()
+#         )
+#
+#
+# @dataclass(frozen=True, slots=True)
+# class Verdict:
+#     passed: bool
+#     critique: str = ""
+#
+#
+# @dataclass(frozen=True, slots=True)
+# class Grounding:
+#     """The evidence one loop run is allowed to draw on, and how to render it.
+#
+#     Both tiers share one loop: the same circuit breaker, the same fail-closed
+#     Judge, the same abstention handling. Only the evidence and its prompts
+#     differ, so those are the parameters rather than a forked implementation --
+#     a second copy of the loop would be a second place for the retry limit to
+#     drift.
+#     """
+#
+#     items: Sequence[Any]
+#     actor_messages: Callable[..., list[dict[str, str]]]
+#     judge_messages: Callable[..., list[dict[str, str]]]
+#     # What to report when the Actor declines. Tier 1 and Tier 2 decline for
+#     # different reasons and the status sheet should say which.
+#     abstention_reason: str
+#     tier: str = TIER_HISTORICAL
+#
+#
+# def documentation_grounding(chunks: Sequence[Any]) -> Grounding:
+#     return Grounding(
+#         items=chunks,
+#         actor_messages=build_tier2_actor_messages,
+#         judge_messages=build_tier2_judge_messages,
+#         abstention_reason=(
+#             "The 0250 standards retrieved do not address this defect."
+#         ),
+#         tier=TIER_DOCUMENTATION,
+#     )
+#
+#
+# # Why the loop stopped, as a value rather than as prose.
+# #
+# # `failure_reason` is written for a person and reads differently for every
+# # cause, so counting causes across a batch meant pattern-matching English. The
+# # business question behind that count -- "are your checks the reason we get so
+# # few recommendations, or is it the archive?" -- deserves an answer that is
+# # tallied rather than argued, and these are what make it tallyable.
+# STOP_ACTOR_ABSTAINED = "ACTOR_ABSTAINED"
+# STOP_GATE_UNTRANSFERABLE = "GATE_UNTRANSFERABLE"
+# STOP_GATE_MISATTRIBUTED = "GATE_MISATTRIBUTED"
+# STOP_JUDGE_REFUSED = "JUDGE_REFUSED"
+# STOP_INFRASTRUCTURE = "INFRASTRUCTURE"
+#
+#
+# def _sanitised(draft: Draft, sps_id: str) -> Draft:
+#     """Drop a justification that carries the record's own baggage.
+#
+#     Everything above audits `recommendation`; nothing audited `justification`,
+#     and that field is written to the workbook a reviewer reads. So a spotless
+#     recommendation could ship beside "Based on SPS-100, for which ESW#20033465
+#     was submitted; see the attachment" -- text the very same gate rejects when
+#     it is handed it.
+#
+#     Blanked rather than rewritten, because both tiers already substitute a
+#     generated sentence for an empty justification. Blanking therefore needs no
+#     new code path, no second model call and no retry.
+#
+#     And blanked rather than treated as a rejection, because the costs are not
+#     symmetric. The recommendation is already clean by this point; throwing it
+#     away over its rationale would spend a retry, and often the whole ticket, to
+#     fix prose that is context for the reviewer rather than the text sent on.
+#     """
+#     findings = untransferable_references(draft.justification) + misattributed_actions(
+#         draft.justification
+#     )
+#     if not findings:
+#         return draft
+#
+#     logger.warning(
+#         "Ticket %r: justification discarded, it carried %s",
+#         sps_id,
+#         "; ".join(findings),
+#     )
+#     return replace(draft, justification="")
+#
+#
+# @dataclass(slots=True)
+# class LoopOutcome:
+#     """Result plus the audit trail an admin reviewer may need to see."""
+#
+#     draft: Draft | None
+#     attempts: int
+#     critiques: list[str] = field(default_factory=list)
+#     failure_reason: str = ""
+#     # One of the STOP_* values above, or "" on success.
+#     stop_reason: str = ""
+#     # True when the loop stopped because a dependency was unavailable rather
+#     # than because the content failed review. The caller needs this to tell an
+#     # Azure outage apart from a legitimate refusal.
+#     infrastructure_failure: bool = False
+#     # Which evidence produced this outcome. The status sheet and the result
+#     # workbook both report it, so a reviewer can see whether a recommendation
+#     # came from precedent or from a standard.
+#     tier: str = TIER_HISTORICAL
+#
+#     @property
+#     def succeeded(self) -> bool:
+#         return self.draft is not None
+#
+#
+# class ActorCriticLoop:
+#     def __init__(
+#         self,
+#         client: ChatClient,
+#         settings: LLMSettings | None = None,
+#     ) -> None:
+#         self.client = client
+#         self.settings = settings or LLMSettings()
+#
+#     async def run_grounded(
+#         self,
+#         ticket: IncomingTicket,
+#         grounding: Grounding,
+#     ) -> LoopOutcome:
+#         """Generate, audit and refine against whatever evidence is supplied."""
+#         max_attempts = max(1, self.settings.max_attempts)
+#         critique: str | None = None
+#         previous_draft: str | None = None
+#         critiques: list[str] = []
+#         # What rejected the most recent draft. The circuit breaker reports it,
+#         # because "failed the audit three times" does not say whether a regex
+#         # or the Judge was doing the failing, and those lead to different fixes.
+#         last_stop = ""
+#
+#         for attempt in range(1, max_attempts + 1):
+#             try:
+#                 draft = await self._act(ticket, grounding, critique, previous_draft)
+#             except LLMError as exc:
+#                 logger.warning("Ticket %r attempt %d: Actor failed: %s", ticket.sps_id, attempt, exc)
+#                 return LoopOutcome(
+#                     draft=None,
+#                     attempts=attempt,
+#                     critiques=critiques,
+#                     failure_reason=f"Generation failed: {exc}",
+#                     stop_reason=STOP_INFRASTRUCTURE,
+#                     infrastructure_failure=True,
+#                     tier=grounding.tier,
+#                 )
+#
+#             if draft.is_abstention:
+#                 # The Actor judged the precedent inapplicable. Retrying would
+#                 # only pressure it into inventing something.
+#                 logger.info("Ticket %r attempt %d: Actor abstained", ticket.sps_id, attempt)
+#                 return LoopOutcome(
+#                     draft=None,
+#                     attempts=attempt,
+#                     critiques=critiques,
+#                     failure_reason=grounding.abstention_reason,
+#                     stop_reason=STOP_ACTOR_ABSTAINED,
+#                     tier=grounding.tier,
+#                 )
+#
+#             # Deterministic gate, deliberately BEFORE the Judge. It is local and
+#             # free where the Judge is a paid network call, and unlike the Judge
+#             # it cannot talk itself round: CHECK 1 has just taught the model
+#             # that anything drawn from the source is acceptable, which is
+#             # precisely why "ESW#20033465 is submitted for these issues" passed
+#             # an audit it should have failed. A rewrite is fed back through the
+#             # same critique path the Judge uses, so the circuit breaker still
+#             # bounds the retries.
+#             leaks = untransferable_references(draft.recommendation)
+#             misattributed = misattributed_actions(draft.recommendation)
+#             if leaks or misattributed:
+#                 logger.info(
+#                     "Ticket %r attempt %d rejected locally: %s",
+#                     ticket.sps_id, attempt, "; ".join(leaks + misattributed),
+#                 )
+#                 # One critique covering both, so a draft with both problems is
+#                 # rewritten once rather than burning two of its three attempts.
+#                 feedback = critique_for(leaks, misattributed)
+#                 # Leaks win when both fired. Arbitrary but fixed, so the tally
+#                 # is stable; `failure_reason` still names every fragment found.
+#                 last_stop = (
+#                     STOP_GATE_UNTRANSFERABLE if leaks else STOP_GATE_MISATTRIBUTED
+#                 )
+#                 critiques.append(feedback)
+#                 critique = feedback
+#                 previous_draft = draft.recommendation
+#                 continue
+#
+#             try:
+#                 verdict = await self._judge(ticket, grounding, draft.recommendation)
+#             except LLMError as exc:
+#                 logger.warning("Ticket %r attempt %d: Judge failed: %s", ticket.sps_id, attempt, exc)
+#                 # An unverified draft is never shipped: a Judge outage fails closed.
+#                 return LoopOutcome(
+#                     draft=None,
+#                     attempts=attempt,
+#                     critiques=critiques,
+#                     failure_reason=f"Compliance audit unavailable: {exc}",
+#                     stop_reason=STOP_INFRASTRUCTURE,
+#                     infrastructure_failure=True,
+#                     tier=grounding.tier,
+#                 )
+#
+#             if verdict.passed:
+#                 logger.info("Ticket %r: draft passed audit on attempt %d", ticket.sps_id, attempt)
+#                 return LoopOutcome(
+#                     draft=_sanitised(draft, ticket.sps_id),
+#                     attempts=attempt,
+#                     critiques=critiques,
+#                     tier=grounding.tier,
+#                 )
+#
+#             logger.info(
+#                 "Ticket %r attempt %d rejected: %s", ticket.sps_id, attempt, verdict.critique
+#             )
+#             last_stop = STOP_JUDGE_REFUSED
+#             critiques.append(verdict.critique)
+#             critique = verdict.critique
+#             previous_draft = draft.recommendation
+#
+#         logger.warning(
+#             "Ticket %r: circuit breaker tripped after %d attempts", ticket.sps_id, max_attempts
+#         )
+#         return LoopOutcome(
+#             draft=None,
+#             attempts=max_attempts,
+#             critiques=critiques,
+#             failure_reason=(
+#                 f"Draft failed the compliance audit on all {max_attempts} attempts."
+#                 + (f" Last critique: {critiques[-1]}" if critiques else "")
+#             ),
+#             stop_reason=last_stop or STOP_JUDGE_REFUSED,
+#             tier=grounding.tier,
+#         )
+#
+#     async def _act(
+#         self,
+#         ticket: IncomingTicket,
+#         grounding: Grounding,
+#         critique: str | None,
+#         previous_draft: str | None,
+#     ) -> Draft:
+#
+#         messages = grounding.actor_messages(
+#             ticket, grounding.items, critique, previous_draft
+#         )
+#         drafted = await self.client.complete_model(messages, ActorDraft)
+#         recommendation = drafted.recommendation.strip()
+#         if not recommendation:
+#             raise LLMError("Actor returned an empty recommendation")
+#         return Draft(
+#             recommendation=recommendation,
+#             justification=drafted.justification.strip(),
+#         )
+#
+#     async def _judge(
+#         self,
+#         ticket: IncomingTicket,
+#         grounding: Grounding,
+#         draft: str,
+#     ) -> Verdict:
+#
+#         messages = grounding.judge_messages(ticket, grounding.items, draft)
+#         # The Literal["PASS", "FAIL"] on JudgeVerdict means an unrecognised
+#         # status fails validation and raises rather than being read as a pass.
+#         verdict = await self.client.complete_model(messages, JudgeVerdict)
+#         if verdict.status == "PASS":
+#             return Verdict(passed=True)
+#         return Verdict(
+#             passed=False,
+#             critique=verdict.critique.strip()
+#             or "The draft was rejected without a stated reason.",
+#         )
+# END 0250 OUT OF SCOPE
 
 
 # =============================================================================
@@ -4240,47 +4269,49 @@ def cascade(
     )
 
 
-def _with_precedent(justification: str, precedent: str) -> str:
-    """Put the source beneath the rationale, in the field a reviewer reads.
-
-    The precedent also has its own column, but a reviewer checking whether a
-    recommendation really follows from the record should not have to hold two
-    columns in their head to do it. So it appears in both, and this is the one
-    they are already looking at.
-
-    The rationale leads here, unlike on a refusal where the precedent does. On
-    a refusal the precedent IS the finding -- there is no recommendation to
-    explain. On a success the rationale is the answer to "why this?" and the
-    source is the evidence for it, which is the order they get read in.
-    """
-    if not precedent:
-        return justification
-    return f"{justification}\n\n{precedent}" if justification else precedent
-
-
-def success_from_docs(
-    recommendation: str,
-    justification: str,
-    top_score: float,
-    chunks: Sequence,
-    closest_matching_solution: str = "",
-) -> PipelineResult:
-    """Tier 2: audited recommendation plus the standards sections it came from.
-
-    The citations are taken from the retrieved chunks, not from the model's
-    prose. The Judge checks that what the model wrote matches these, but the
-    column itself is never the model's to author -- the same reason confidence
-    and SPS IDs are supplied from measurement in Tier 1.
-    """
-    return PipelineResult(
-        ai_recommendation=recommendation,
-        justification=_with_precedent(justification, closest_matching_solution),
-        confidence=f"{score_to_percent(top_score)}%",
-        referenced_sources=_dedupe([c.citation for c in chunks]),
-        resolution_source=SOURCE_DOCUMENTATION,
-        closest_matching_solution=closest_matching_solution,
-        sections=tuple(chunks),
-    )
+# 0250 OUT OF SCOPE: _with_precedent and success_from_docs, Tier 2's result builders.
+# def _with_precedent(justification: str, precedent: str) -> str:
+#     """Put the source beneath the rationale, in the field a reviewer reads.
+#
+#     The precedent also has its own column, but a reviewer checking whether a
+#     recommendation really follows from the record should not have to hold two
+#     columns in their head to do it. So it appears in both, and this is the one
+#     they are already looking at.
+#
+#     The rationale leads here, unlike on a refusal where the precedent does. On
+#     a refusal the precedent IS the finding -- there is no recommendation to
+#     explain. On a success the rationale is the answer to "why this?" and the
+#     source is the evidence for it, which is the order they get read in.
+#     """
+#     if not precedent:
+#         return justification
+#     return f"{justification}\n\n{precedent}" if justification else precedent
+#
+#
+# def success_from_docs(
+#     recommendation: str,
+#     justification: str,
+#     top_score: float,
+#     chunks: Sequence,
+#     closest_matching_solution: str = "",
+# ) -> PipelineResult:
+#     """Tier 2: audited recommendation plus the standards sections it came from.
+#
+#     The citations are taken from the retrieved chunks, not from the model's
+#     prose. The Judge checks that what the model wrote matches these, but the
+#     column itself is never the model's to author -- the same reason confidence
+#     and SPS IDs are supplied from measurement in Tier 1.
+#     """
+#     return PipelineResult(
+#         ai_recommendation=recommendation,
+#         justification=_with_precedent(justification, closest_matching_solution),
+#         confidence=f"{score_to_percent(top_score)}%",
+#         referenced_sources=_dedupe([c.citation for c in chunks]),
+#         resolution_source=SOURCE_DOCUMENTATION,
+#         closest_matching_solution=closest_matching_solution,
+#         sections=tuple(chunks),
+#     )
+# END 0250 OUT OF SCOPE
 
 
 # =============================================================================
@@ -4349,13 +4380,15 @@ RECORD_COLUMNS = (
     "Similarity_Percent",
     "Historical_Solution",
 )
-# The same for a Tier-2 answer: the 0250 sections it was drawn from.
-STANDARD_COLUMNS = (
-    "Standard_Document",
-    "Standard_Section",
-    "Standard_Section_Text",
-    "Standard_Match_Percent",
-)
+# 0250 OUT OF SCOPE: STANDARD_COLUMNS, the 0250 sections' columns in output.xlsx.
+# # The same for a Tier-2 answer: the 0250 sections it was drawn from.
+# STANDARD_COLUMNS = (
+#     "Standard_Document",
+#     "Standard_Section",
+#     "Standard_Section_Text",
+#     "Standard_Match_Percent",
+# )
+# END 0250 OUT OF SCOPE
 # Referenced_Sources replaces the former Referenced_SPS_IDs: with two tiers the
 # column holds SPS IDs or document citations, and Resolution_Source says which.
 # Both are a BREAKING change for a caller that reads this sheet by column name.
@@ -4381,7 +4414,7 @@ RESULT_COLUMNS = (
     # but a caller that read only the first ROW now sees only the best answer.
     "Solution_Rank",
     *RECORD_COLUMNS,
-    *STANDARD_COLUMNS,
+    # 0250 OUT OF SCOPE: *STANDARD_COLUMNS,
 )
 
 
@@ -4453,8 +4486,7 @@ def _text_cell(sheet, row: int, column: int, text: str):
 #                 concluding that neither tier had an answer. RESULT_COLUMNS,
 #                 one row per solution: the recommendation, its confidence and
 #                 sources, and the historical record it was taken from
-#                 (RECORD_COLUMNS) or the 0250 sections it was drawn from
-#                 (STANDARD_COLUMNS). On a failure the
+#                 (RECORD_COLUMNS). On a failure the
 #                 recommendation is "Solution not found." and Resolution_Source
 #                 is NONE -- a caller merging this into its own records needs one
 #                 row per ticket, and a missing row cannot be told apart from a
@@ -4470,17 +4502,15 @@ def _text_cell(sheet, row: int, column: int, text: str):
 # them without opening a workbook: 0 the run completed (PASS or a legitimate
 # FAIL), 1 an infrastructure fault, 2 the inputs could not be read.
 #
-# Two tiers. Tier 1 answers from the part's own historical SPS records. When
-# that produces nothing usable -- no matching part, nothing similar enough, or no
-# record the intent scorer judges to ask the same question -- Tier 2 answers
-# from the 0250 engineering standards instead, and says so in
-# Resolution_Source.
+# Tier 1 answers from the part's own historical SPS records. When that produces
+# nothing usable -- no matching part, nothing similar enough, or no record the
+# intent scorer judges to ask the same question -- the run concludes without a
+# recommendation. 0250 OUT OF SCOPE: Tier 2 then answered from the 0250
+# engineering standards; it is commented out (see _resolve_from_docs).
 #
 # Order of work is cheapest-first, so nothing expensive runs for a ticket that
 # cannot succeed: validate, then sync the history store, fetch the family (or the
-# part), embed what is new, rank, gate, then the LLM. Tier 2 only runs after all
-# of that has failed, which is why it can afford to parse and embed a document
-# corpus.
+# part), embed what is new, rank, gate, then the LLM.
 
 
 
@@ -4496,7 +4526,7 @@ STATUS_FAIL = "FAIL"
 # output.xlsx. Status itself stays PASS/FAIL for both, so a workflow branching
 # on Status is unaffected.
 CODE_SUCCESS_HISTORICAL = "SUCCESS_HISTORICAL"
-CODE_SUCCESS_DOC = "SUCCESS_0250_DOC"
+# 0250 OUT OF SCOPE: CODE_SUCCESS_DOC = "SUCCESS_0250_DOC"
 # When neither tier resolves the ticket, the code says WHY the pipeline ran out
 # of options, because the robot routes on it: an unknown part goes to Master
 # Data, a novel defect goes to a Reliability Engineer, and a draft the Judge
@@ -4509,7 +4539,8 @@ CODE_INVALID_INPUT = "INVALID_INPUT"
 CODE_INFRASTRUCTURE = "INFRASTRUCTURE_ERROR"
 
 # `Status == PASS` has one definition.
-SUCCESS_CODES = frozenset({CODE_SUCCESS_HISTORICAL, CODE_SUCCESS_DOC})
+# 0250 OUT OF SCOPE: SUCCESS_CODES = frozenset({CODE_SUCCESS_HISTORICAL, CODE_SUCCESS_DOC})
+SUCCESS_CODES = frozenset({CODE_SUCCESS_HISTORICAL})
 
 # How far a tier got before it stopped. Ordered, because the reported code is
 # the FURTHEST stage either tier reached: a run where history reached the Judge
@@ -4553,26 +4584,28 @@ def resolve_parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=f"Tier-1 confidence threshold (default {AZURE_EMBEDDING_THRESHOLD} for "
         "Azure embeddings, or SPS_CONFIDENCE_THRESHOLD)",
     )
-    parser.add_argument(
-        "--tier2-threshold",
-        type=float,
-        default=None,
-        help=f"Tier-2 gate (default {TIER2_AZURE_THRESHOLD}, or SPS_TIER2_THRESHOLD). "
-        "Separate from "
-        "--threshold because the two tiers score in different ranges.",
-    )
-    parser.add_argument(
-        "--docs-dir",
-        default=None,
-        help="0250 standards folder for the Tier-2 fallback "
-        f"(default {DEFAULT_DOCS_DIR}, or SPS_0250_DOCS_DIR). "
-        "Tier 2 is skipped when the folder holds no .docx.",
-    )
-    parser.add_argument(
-        "--no-tier2",
-        action="store_true",
-        help="Answer from history only, as before the 0250 fallback existed.",
-    )
+    # 0250 OUT OF SCOPE: the Tier-2 options --tier2-threshold, --docs-dir and --no-tier2.
+    # parser.add_argument(
+    #     "--tier2-threshold",
+    #     type=float,
+    #     default=None,
+    #     help=f"Tier-2 gate (default {TIER2_AZURE_THRESHOLD}, or SPS_TIER2_THRESHOLD). "
+    #     "Separate from "
+    #     "--threshold because the two tiers score in different ranges.",
+    # )
+    # parser.add_argument(
+    #     "--docs-dir",
+    #     default=None,
+    #     help="0250 standards folder for the Tier-2 fallback "
+    #     f"(default {DEFAULT_DOCS_DIR}, or SPS_0250_DOCS_DIR). "
+    #     "Tier 2 is skipped when the folder holds no .docx.",
+    # )
+    # parser.add_argument(
+    #     "--no-tier2",
+    #     action="store_true",
+    #     help="Answer from history only, as before the 0250 fallback existed.",
+    # )
+    # END 0250 OUT OF SCOPE
     parser.add_argument(
         "--commodity-file",
         default=None,
@@ -4622,14 +4655,16 @@ class ResolveOutcome:
     top_score: float = 0.0
     threshold_used: float = 0.0
     candidates_considered: int = 0
-    # Tier 2, reported separately rather than folded into the fields above: the
-    # two tiers score in different ranges, so a single "top score" column that
-    # sometimes meant one and sometimes the other could not be calibrated
-    # against anything.
-    tier2_top_score: float = 0.0
-    tier2_threshold: float = 0.0
-    tier2_chunks: int = 0
-    tier2_cache_state: str = ""
+    # 0250 OUT OF SCOPE: Tier 2's scores.
+    # # Tier 2, reported separately rather than folded into the fields above: the
+    # # two tiers score in different ranges, so a single "top score" column that
+    # # sometimes meant one and sometimes the other could not be calibrated
+    # # against anything.
+    # tier2_top_score: float = 0.0
+    # tier2_threshold: float = 0.0
+    # tier2_chunks: int = 0
+    # tier2_cache_state: str = ""
+    # END 0250 OUT OF SCOPE
     resolution_source: str = ""
     # Everything main() needs to write output.xlsx, so that both workbooks are
     # produced in one place. Blank part number means the run stopped before the
@@ -4647,7 +4682,7 @@ class ResolveOutcome:
     # different call frames and a single key would collide in the shared
     # **measured expansion.
     evidence: tuple[str, ...] = ()
-    tier2_evidence: tuple[str, ...] = ()
+    # 0250 OUT OF SCOPE: tier2_evidence: tuple[str, ...] = ()
     # The single best precedent, banner and all, ready to write. Unlike
     # `evidence` above this DOES reach output.xlsx -- a reviewer looking at a
     # refusal asked to see what we found, not merely that we found nothing.
@@ -4828,25 +4863,27 @@ def _business_justification(outcome: "ResolveOutcome") -> str:
             "No part number was supplied, so the part's own history could not "
             "be searched."
         ),
-        STOP_ACTOR_ABSTAINED: (
-            "This is the closest past solution we found. We are not "
-            "recommending it because it does not answer what this ticket asks."
-        ),
-        STOP_GATE_UNTRANSFERABLE: (
-            "This is the closest past solution we found. We are not "
-            "recommending it as it stands because it refers to an attachment, "
-            "a prior conversation or a work request belonging to a different "
-            "ticket, none of which the supplier can act on."
-        ),
-        STOP_GATE_MISATTRIBUTED: (
-            "This is the closest past solution we found. We are not "
-            "recommending it as it stands because it asks the supplier to "
-            "perform an action only AMAT can perform."
-        ),
-        STOP_JUDGE_REFUSED: (
-            "This is the closest past solution we found. We are not "
-            "recommending it as it stands because it did not pass review."
-        ),
+        # 0250 OUT OF SCOPE: the reasons only the Actor/Judge loop produced.
+        # STOP_ACTOR_ABSTAINED: (
+        #     "This is the closest past solution we found. We are not "
+        #     "recommending it because it does not answer what this ticket asks."
+        # ),
+        # STOP_GATE_UNTRANSFERABLE: (
+        #     "This is the closest past solution we found. We are not "
+        #     "recommending it as it stands because it refers to an attachment, "
+        #     "a prior conversation or a work request belonging to a different "
+        #     "ticket, none of which the supplier can act on."
+        # ),
+        # STOP_GATE_MISATTRIBUTED: (
+        #     "This is the closest past solution we found. We are not "
+        #     "recommending it as it stands because it asks the supplier to "
+        #     "perform an action only AMAT can perform."
+        # ),
+        # STOP_JUDGE_REFUSED: (
+        #     "This is the closest past solution we found. We are not "
+        #     "recommending it as it stands because it did not pass review."
+        # ),
+        # END 0250 OUT OF SCOPE
     }
 
     if not outcome.closest_match:
@@ -4900,7 +4937,8 @@ def unresolved_result(outcome: "ResolveOutcome"):
     # reads is the one that decided the outcome, and the cosine only
     # shortlisted. Falls back to the retrieval scores where no intent judgement
     # was ever made -- an unknown part, or a Tier-2-only run.
-    score = outcome.intent_score or outcome.top_score or outcome.tier2_top_score
+    # 0250 OUT OF SCOPE: score = outcome.intent_score or outcome.top_score or outcome.tier2_top_score
+    score = outcome.intent_score or outcome.top_score
     confidence = f"{score_to_percent(score)}%" if score > 0 else ""
     return PipelineResult(
         ai_recommendation=NO_RECOMMENDATION,
@@ -4940,33 +4978,35 @@ def record_columns(result) -> dict[str, str]:
     }
 
 
-def standard_columns(result) -> dict[str, str]:
-    """The Standard_* columns: every 0250 section a Tier-2 answer drew on.
-
-    Every section, not the best one: the Actor may combine several, and one
-    shown alone would read as THE source, inviting a reviewer to check a step
-    against a section it did not come from. Numbered [1], [2], ... in the same
-    order in all four columns, best match first, so a section's document,
-    heading, text and score are read across by its number.
-
-    Blank unless the row is a Tier-2 answer.
-    """
-    sections = result.sections
-    if not sections:
-        return dict.fromkeys(STANDARD_COLUMNS, "")
-
-    def numbered(values, between="\n"):
-        return between.join(f"[{n}] {value}" for n, value in enumerate(values, 1))
-
-    return {
-        "Standard_Document": numbered(s.chunk.document for s in sections),
-        # A long section is split into parts, so a heading can appear twice.
-        "Standard_Section": numbered(
-            s.chunk.section or "(before the first heading)" for s in sections
-        ),
-        "Standard_Section_Text": numbered((s.chunk.text for s in sections), "\n\n"),
-        "Standard_Match_Percent": numbered(f"{s.confidence_percent}%" for s in sections),
-    }
+# 0250 OUT OF SCOPE: standard_columns, which filled the 0250 columns.
+# def standard_columns(result) -> dict[str, str]:
+#     """The Standard_* columns: every 0250 section a Tier-2 answer drew on.
+#
+#     Every section, not the best one: the Actor may combine several, and one
+#     shown alone would read as THE source, inviting a reviewer to check a step
+#     against a section it did not come from. Numbered [1], [2], ... in the same
+#     order in all four columns, best match first, so a section's document,
+#     heading, text and score are read across by its number.
+#
+#     Blank unless the row is a Tier-2 answer.
+#     """
+#     sections = result.sections
+#     if not sections:
+#         return dict.fromkeys(STANDARD_COLUMNS, "")
+#
+#     def numbered(values, between="\n"):
+#         return between.join(f"[{n}] {value}" for n, value in enumerate(values, 1))
+#
+#     return {
+#         "Standard_Document": numbered(s.chunk.document for s in sections),
+#         # A long section is split into parts, so a heading can appear twice.
+#         "Standard_Section": numbered(
+#             s.chunk.section or "(before the first heading)" for s in sections
+#         ),
+#         "Standard_Section_Text": numbered((s.chunk.text for s in sections), "\n\n"),
+#         "Standard_Match_Percent": numbered(f"{s.confidence_percent}%" for s in sections),
+#     }
+# END 0250 OUT OF SCOPE
 
 
 def write_output(output_dir: Path, part_number: str, results: Sequence) -> None:
@@ -4988,7 +5028,7 @@ def write_output(output_dir: Path, part_number: str, results: Sequence) -> None:
                 "Cascade_Warnings": result.cascade_warnings,
                 "Solution_Rank": solution_rank(result, position),
                 **record_columns(result),
-                **standard_columns(result),
+                # 0250 OUT OF SCOPE: **standard_columns(result),
             }
             for position, result in enumerate(results, 1)
         ],
@@ -5091,16 +5131,25 @@ def resolve(args: argparse.Namespace, output_dir: Path) -> ResolveOutcome:
     # having one reach through the other for its transport made the dependency
     # invisible at the call site.
     chat_client = AzureOpenAIChatClient(LLMSettings.from_env())
-    loop = ActorCriticLoop(chat_client, LLMSettings.from_env())
+    # 0250 OUT OF SCOPE: loop = ActorCriticLoop(chat_client, LLMSettings.from_env())
 
     if bad_part:
-        logger.info("%s Tier 1 skipped; trying the standards.", bad_part.reason)
-        return _resolve_from_docs(
-            args=args,
-            ticket=ticket,
-            part_number=part_number,
-            output_dir=output_dir,
-            loop=loop,
+        # 0250 OUT OF SCOPE: the fall-through to Tier 2.
+        # logger.info("%s Tier 1 skipped; trying the standards.", bad_part.reason)
+        # return _resolve_from_docs(
+        #     args=args,
+        #     ticket=ticket,
+        #     part_number=part_number,
+        #     output_dir=output_dir,
+        #     loop=loop,
+        #     tier1_detail=bad_part.reason,
+        #     tier1_stage=STAGE_NOTHING,
+        #     tier1_stop=STOP_NO_PART_NUMBER,
+        #     measured=dict(part_number=part_number),
+        # )
+        # END 0250 OUT OF SCOPE
+        logger.info("%s Tier 1 cannot run without it.", bad_part.reason)
+        return _tier1_only(
             tier1_detail=bad_part.reason,
             tier1_stage=STAGE_NOTHING,
             tier1_stop=STOP_NO_PART_NUMBER,
@@ -5273,14 +5322,22 @@ def resolve(args: argparse.Namespace, output_dir: Path) -> ResolveOutcome:
 
     logger.info("Tier 1 produced no resolution: %s", tier1_detail)
 
-    # -- Tier 2: the 0250 engineering standards ----------------------------
-
-    return _resolve_from_docs(
-        args=args,
-        ticket=ticket,
-        part_number=part_number,
-        output_dir=output_dir,
-        loop=loop,
+    # 0250 OUT OF SCOPE: the fall-through to Tier 2.
+    # # -- Tier 2: the 0250 engineering standards ----------------------------
+    #
+    # return _resolve_from_docs(
+    #     args=args,
+    #     ticket=ticket,
+    #     part_number=part_number,
+    #     output_dir=output_dir,
+    #     loop=loop,
+    #     tier1_detail=tier1_detail,
+    #     tier1_stage=tier1_stage,
+    #     tier1_stop=tier1_stop,
+    #     measured=measured,
+    # )
+    # END 0250 OUT OF SCOPE
+    return _tier1_only(
         tier1_detail=tier1_detail,
         tier1_stage=tier1_stage,
         tier1_stop=tier1_stop,
@@ -5288,228 +5345,249 @@ def resolve(args: argparse.Namespace, output_dir: Path) -> ResolveOutcome:
     )
 
 
-def _resolve_from_docs(
-    args: argparse.Namespace,
-    ticket,
-    part_number: str,
-    output_dir: Path,
-    loop,
+def _tier1_only(
     tier1_detail: str,
     tier1_stage: int,
     tier1_stop: str,
     measured: dict,
 ) -> ResolveOutcome:
-    """Tier 2. Reached only once Tier 1 has produced nothing usable."""
-    import asyncio
-    import os
+    """Tier 1 produced nothing usable, and there is no Tier 2 to fall back to.
 
-
-    def _no_resolution(extra: str, tier2_stage: int, **fields) -> ResolveOutcome:
-        """Both tiers tried, neither resolved it.
-
-        The code is the furthest stage either tier reached, so the robot can
-        route on how the pipeline ran out of options. Reason carries the detail
-        from both tiers, including each one's best score, because that is what
-        tells a human whether this was a near miss worth a threshold change or
-        a genuine absence of evidence.
-        """
-        # Merged rather than double-splatted: Tier 2 may supply a
-        # closest_match when Tier 1 had none, and two **expansions carrying the
-        # same key is a TypeError.
-        merged = {**measured, **fields}
-        # The furthest stage wins for the code, so the stop reason has to agree
-        # with it -- reporting Tier 1's cause beside Tier 2's code would send a
-        # reader looking in the wrong tier.
-        merged.setdefault(
-            "stop_reason", tier1_stop if tier1_stage >= tier2_stage else merged.get("stop_reason", "")
-        )
-        return ResolveOutcome(
-            STAGE_CODES[max(tier1_stage, tier2_stage)],
-            f"{tier1_detail} {extra}".strip(),
-            EXIT_OK,
-            **merged,
-        )
-
-    if args.no_tier2:
-        # Nothing was retrieved because nothing was looked for, so Tier 1's
-        # stage stands on its own.
-        return _no_resolution("Tier 2 disabled by --no-tier2.", STAGE_NOTHING)
-
-    # The 0250 standards are scoped to particular reason codes, so most
-    # tickets never reach them.
-    #
-    # The two ways of not being allowed are reported differently on purpose.
-    # An empty list disables Tier 2 for every ticket in the deployment, and if
-    # that happened because a .env line was lost, the only place it would ever
-    # show is this sentence. A code simply not being listed is routine.
-
-    intent_settings = IntentSettings.from_env()
-    reason_code = (ticket.problem_reason_code or "").strip()
-    if not intent_settings.tier2_reason_codes:
-        return _no_resolution(
-            "Tier 2 skipped: no reason codes are configured "
-            "(SPS_TIER2_REASON_CODES is empty).",
-            STAGE_NOTHING,
-        )
-    if not intent_settings.tier2_allowed(reason_code):
-        return _no_resolution(
-            f"Tier 2 skipped: reason code {reason_code or '(blank)'!r} is not "
-            f"one of the {len(intent_settings.tier2_reason_codes)} configured.",
-            STAGE_NOTHING,
-        )
-
-    docs_dir = (
-        args.docs_dir
-        or os.environ.get("SPS_0250_DOCS_DIR", "").strip()
-        or DEFAULT_DOCS_DIR
-    )
-
-    _threshold = _env_float
-
-    # Deliberately NOT --threshold. That number is calibrated against Tier 1's
-    # ticket-to-ticket distribution; against Tier 2's ticket-to-document
-    # distribution, where the right section scores far lower, the same number
-    # could reject every chunk. One override spanning both would be a single number standing for
-    # two different embedding spaces, which is the mistake this codebase keeps
-    # not making.
-    tier2_override = args.tier2_threshold
-    if tier2_override is None:
-        tier2_override = _env_float("SPS_TIER2_THRESHOLD", None)
-
-    docs = DocRetriever(
-        docs_dir=docs_dir,
-        confidence_threshold=tier2_override,
-        azure_threshold=_threshold("TIER2_AZURE_THRESHOLD", TIER2_AZURE_THRESHOLD),
-    )
-
-    if not docs.available:
-        # The normal state of a deployment whose standards have not been loaded
-        # yet. Not an error: the ticket reports exactly the Tier-1 outcome it
-        # would have reported before Tier 2 existed.
-        return _no_resolution(
-            f"No 0250 documents found in {docs_dir}.", STAGE_NOTHING
-        )
-
-    try:
-        chunks = docs.retrieve(ticket)
-    except AzureEmbeddingNotConfigured as exc:
-        logger.error("Tier 2 embedding is not configured: %s", exc)
-        return ResolveOutcome(CODE_INFRASTRUCTURE, str(exc), EXIT_BAD_INPUT, **measured)
-    except AzureEmbeddingError as exc:
-        # Tier 1 embedded successfully or the run would have ended already, so
-        # Azure going down between the tiers is a genuine outage -- not a
-        # corpus the robot should stop retrying.
-        logger.error("Tier 2 embedding failed: %s", exc)
-        return ResolveOutcome(
-            CODE_INFRASTRUCTURE, str(exc), EXIT_INFRASTRUCTURE, **measured
-        )
-    except Exception as exc:
-        # A corpus that cannot be PARSED is different: Tier 2 is a fallback, and
-        # an unreadable document must not turn a legitimate Tier-1 "no
-        # resolution" into a fault the robot retries forever.
-        logger.error("Tier 2 failed; reporting the Tier-1 outcome: %s", exc)
-        return _no_resolution(f"Tier 2 unavailable: {exc}", STAGE_NOTHING)
-
-    tier2_stats = docs.stats
-    logger.info("tier 2 stats: %s", tier2_stats.as_dict())
-
-    # Tier 1 can stop before encoding anything -- an unknown part scans the
-    # history, matches no row and never reaches the model. If Tier 2 then
-    # encoded, the status sheet must name the encoder that actually ran, or a
-    # run where only Tier 2 embedded would report no encoder at all.
-    #
-    # Rebinding rather than mutating, and _no_resolution reads `measured` from
-    # this scope when it is called, so every later return picks this up.
-    if not measured.get("embedding_model") and tier2_stats.backend:
-        measured = dict(
-            measured,
-            embedding_model=f"{tier2_stats.backend}:{tier2_stats.backend_detail}",
-        )
-
-    tier2_measured = dict(
-        tier2_top_score=tier2_stats.top_score,
-        tier2_threshold=tier2_stats.threshold_used,
-        tier2_chunks=tier2_stats.chunks,
-        tier2_cache_state=tier2_stats.cache_state,
-    )
-
-    # Only when Tier 1 found nothing at all. A part's own history outranks a
-    # general standard as the thing to show a reviewer, so a Tier-1 near-miss
-    # is never displaced by a Tier-2 one.
-    if tier2_stats.top_chunks and not measured.get("closest_match"):
-        tier2_measured["closest_match"] = _closest_match(
-            [(c.citation, c.chunk.text, c.score) for c in tier2_stats.top_chunks],
-            gated=not chunks,
-        )
-
-    if not chunks:
-        if not tier2_stats.chunks:
-            # Documents were present but yielded no usable text at all -- every
-            # one unparseable, or every section too short to embed. Nothing was
-            # scored, so nothing was gated.
-            return _no_resolution(
-                f"No usable text in {tier2_stats.documents} 0250 document(s).",
-                STAGE_NOTHING,
-                **tier2_measured,
-            )
-        return _no_resolution(
-            f"Best 0250 match {tier2_stats.top_score:.4f} is below the "
-            f"{tier2_stats.threshold_used:.2f} threshold across "
-            f"{tier2_stats.chunks} chunk(s).",
-            STAGE_GATED,
-            stop_reason=STOP_BELOW_THRESHOLD,
-            **tier2_measured,
-        )
-
-    tier2_measured["tier2_evidence"] = tuple(
-        _evidence(c.citation, c.chunk.text) for c in chunks
-    )
-
-    outcome = asyncio.run(loop.run_grounded(ticket, documentation_grounding(chunks)))
-
-    if not outcome.succeeded or outcome.draft is None:
-        if outcome.infrastructure_failure:
-            logger.error("dependency failure in Tier 2: %s", outcome.failure_reason)
-            return ResolveOutcome(
-                CODE_INFRASTRUCTURE,
-                outcome.failure_reason,
-                EXIT_INFRASTRUCTURE,
-                # Merged, not double-splatted: both can carry closest_match
-                # when Tier 1 found no history, and two ** expansions with the
-                # same key are a TypeError rather than an override.
-                **{**measured, **tier2_measured},
-            )
-        return _no_resolution(
-            f"{outcome.failure_reason} Best 0250 match "
-            f"{tier2_stats.top_score:.4f}.",
-            STAGE_REJECTED,
-            stop_reason=outcome.stop_reason,
-            **tier2_measured,
-        )
-
-
-    result = success_from_docs(
-        recommendation=outcome.draft.recommendation,
-        justification=outcome.draft.justification
-        or f"Derived from {len(chunks)} 0250 standard section(s).",
-        top_score=tier2_stats.top_score,
-        chunks=chunks,
-        closest_matching_solution=_source_list([(c.citation, c.score) for c in chunks]),
-    )
+    0250 OUT OF SCOPE: this is what _resolve_from_docs, commented out below,
+    returned whenever Tier 2 was skipped -- the code for the furthest stage
+    Tier 1 reached, with its stop reason -- less the sentence saying why Tier 2
+    did not run.
+    """
+    fields = {"stop_reason": tier1_stop, **measured}
     return ResolveOutcome(
-        CODE_SUCCESS_DOC,
-        f"{tier1_detail} Resolved instead from {len(chunks)} 0250 section(s) at "
-        f"{result.confidence} confidence: {', '.join(result.referenced_sources)}.",
-        EXIT_OK,
-        resolution_source=result.resolution_source,
-        results=(result,),
-        # Merged for the same reason as the infrastructure path above. A part
-        # with no history whose standards lookup SUCCEEDED crashed here with
-        # "got multiple values for keyword argument 'closest_match'" -- and
-        # reported it as an infrastructure fault, so the robot retried a
-        # ticket that would fail identically every time.
-        **{**measured, **tier2_measured},
+        STAGE_CODES[tier1_stage], str(tier1_detail).strip(), EXIT_OK, **fields
     )
+
+
+# 0250 OUT OF SCOPE: _resolve_from_docs, Tier 2 itself.
+# def _resolve_from_docs(
+#     args: argparse.Namespace,
+#     ticket,
+#     part_number: str,
+#     output_dir: Path,
+#     loop,
+#     tier1_detail: str,
+#     tier1_stage: int,
+#     tier1_stop: str,
+#     measured: dict,
+# ) -> ResolveOutcome:
+#     """Tier 2. Reached only once Tier 1 has produced nothing usable."""
+#     import asyncio
+#     import os
+#
+#
+#     def _no_resolution(extra: str, tier2_stage: int, **fields) -> ResolveOutcome:
+#         """Both tiers tried, neither resolved it.
+#
+#         The code is the furthest stage either tier reached, so the robot can
+#         route on how the pipeline ran out of options. Reason carries the detail
+#         from both tiers, including each one's best score, because that is what
+#         tells a human whether this was a near miss worth a threshold change or
+#         a genuine absence of evidence.
+#         """
+#         # Merged rather than double-splatted: Tier 2 may supply a
+#         # closest_match when Tier 1 had none, and two **expansions carrying the
+#         # same key is a TypeError.
+#         merged = {**measured, **fields}
+#         # The furthest stage wins for the code, so the stop reason has to agree
+#         # with it -- reporting Tier 1's cause beside Tier 2's code would send a
+#         # reader looking in the wrong tier.
+#         merged.setdefault(
+#             "stop_reason", tier1_stop if tier1_stage >= tier2_stage else merged.get("stop_reason", "")
+#         )
+#         return ResolveOutcome(
+#             STAGE_CODES[max(tier1_stage, tier2_stage)],
+#             f"{tier1_detail} {extra}".strip(),
+#             EXIT_OK,
+#             **merged,
+#         )
+#
+#     if args.no_tier2:
+#         # Nothing was retrieved because nothing was looked for, so Tier 1's
+#         # stage stands on its own.
+#         return _no_resolution("Tier 2 disabled by --no-tier2.", STAGE_NOTHING)
+#
+#     # The 0250 standards are scoped to particular reason codes, so most
+#     # tickets never reach them.
+#     #
+#     # The two ways of not being allowed are reported differently on purpose.
+#     # An empty list disables Tier 2 for every ticket in the deployment, and if
+#     # that happened because a .env line was lost, the only place it would ever
+#     # show is this sentence. A code simply not being listed is routine.
+#
+#     intent_settings = IntentSettings.from_env()
+#     reason_code = (ticket.problem_reason_code or "").strip()
+#     if not intent_settings.tier2_reason_codes:
+#         return _no_resolution(
+#             "Tier 2 skipped: no reason codes are configured "
+#             "(SPS_TIER2_REASON_CODES is empty).",
+#             STAGE_NOTHING,
+#         )
+#     if not intent_settings.tier2_allowed(reason_code):
+#         return _no_resolution(
+#             f"Tier 2 skipped: reason code {reason_code or '(blank)'!r} is not "
+#             f"one of the {len(intent_settings.tier2_reason_codes)} configured.",
+#             STAGE_NOTHING,
+#         )
+#
+#     docs_dir = (
+#         args.docs_dir
+#         or os.environ.get("SPS_0250_DOCS_DIR", "").strip()
+#         or DEFAULT_DOCS_DIR
+#     )
+#
+#     _threshold = _env_float
+#
+#     # Deliberately NOT --threshold. That number is calibrated against Tier 1's
+#     # ticket-to-ticket distribution; against Tier 2's ticket-to-document
+#     # distribution, where the right section scores far lower, the same number
+#     # could reject every chunk. One override spanning both would be a single number standing for
+#     # two different embedding spaces, which is the mistake this codebase keeps
+#     # not making.
+#     tier2_override = args.tier2_threshold
+#     if tier2_override is None:
+#         tier2_override = _env_float("SPS_TIER2_THRESHOLD", None)
+#
+#     docs = DocRetriever(
+#         docs_dir=docs_dir,
+#         confidence_threshold=tier2_override,
+#         azure_threshold=_threshold("TIER2_AZURE_THRESHOLD", TIER2_AZURE_THRESHOLD),
+#     )
+#
+#     if not docs.available:
+#         # The normal state of a deployment whose standards have not been loaded
+#         # yet. Not an error: the ticket reports exactly the Tier-1 outcome it
+#         # would have reported before Tier 2 existed.
+#         return _no_resolution(
+#             f"No 0250 documents found in {docs_dir}.", STAGE_NOTHING
+#         )
+#
+#     try:
+#         chunks = docs.retrieve(ticket)
+#     except AzureEmbeddingNotConfigured as exc:
+#         logger.error("Tier 2 embedding is not configured: %s", exc)
+#         return ResolveOutcome(CODE_INFRASTRUCTURE, str(exc), EXIT_BAD_INPUT, **measured)
+#     except AzureEmbeddingError as exc:
+#         # Tier 1 embedded successfully or the run would have ended already, so
+#         # Azure going down between the tiers is a genuine outage -- not a
+#         # corpus the robot should stop retrying.
+#         logger.error("Tier 2 embedding failed: %s", exc)
+#         return ResolveOutcome(
+#             CODE_INFRASTRUCTURE, str(exc), EXIT_INFRASTRUCTURE, **measured
+#         )
+#     except Exception as exc:
+#         # A corpus that cannot be PARSED is different: Tier 2 is a fallback, and
+#         # an unreadable document must not turn a legitimate Tier-1 "no
+#         # resolution" into a fault the robot retries forever.
+#         logger.error("Tier 2 failed; reporting the Tier-1 outcome: %s", exc)
+#         return _no_resolution(f"Tier 2 unavailable: {exc}", STAGE_NOTHING)
+#
+#     tier2_stats = docs.stats
+#     logger.info("tier 2 stats: %s", tier2_stats.as_dict())
+#
+#     # Tier 1 can stop before encoding anything -- an unknown part scans the
+#     # history, matches no row and never reaches the model. If Tier 2 then
+#     # encoded, the status sheet must name the encoder that actually ran, or a
+#     # run where only Tier 2 embedded would report no encoder at all.
+#     #
+#     # Rebinding rather than mutating, and _no_resolution reads `measured` from
+#     # this scope when it is called, so every later return picks this up.
+#     if not measured.get("embedding_model") and tier2_stats.backend:
+#         measured = dict(
+#             measured,
+#             embedding_model=f"{tier2_stats.backend}:{tier2_stats.backend_detail}",
+#         )
+#
+#     tier2_measured = dict(
+#         tier2_top_score=tier2_stats.top_score,
+#         tier2_threshold=tier2_stats.threshold_used,
+#         tier2_chunks=tier2_stats.chunks,
+#         tier2_cache_state=tier2_stats.cache_state,
+#     )
+#
+#     # Only when Tier 1 found nothing at all. A part's own history outranks a
+#     # general standard as the thing to show a reviewer, so a Tier-1 near-miss
+#     # is never displaced by a Tier-2 one.
+#     if tier2_stats.top_chunks and not measured.get("closest_match"):
+#         tier2_measured["closest_match"] = _closest_match(
+#             [(c.citation, c.chunk.text, c.score) for c in tier2_stats.top_chunks],
+#             gated=not chunks,
+#         )
+#
+#     if not chunks:
+#         if not tier2_stats.chunks:
+#             # Documents were present but yielded no usable text at all -- every
+#             # one unparseable, or every section too short to embed. Nothing was
+#             # scored, so nothing was gated.
+#             return _no_resolution(
+#                 f"No usable text in {tier2_stats.documents} 0250 document(s).",
+#                 STAGE_NOTHING,
+#                 **tier2_measured,
+#             )
+#         return _no_resolution(
+#             f"Best 0250 match {tier2_stats.top_score:.4f} is below the "
+#             f"{tier2_stats.threshold_used:.2f} threshold across "
+#             f"{tier2_stats.chunks} chunk(s).",
+#             STAGE_GATED,
+#             stop_reason=STOP_BELOW_THRESHOLD,
+#             **tier2_measured,
+#         )
+#
+#     tier2_measured["tier2_evidence"] = tuple(
+#         _evidence(c.citation, c.chunk.text) for c in chunks
+#     )
+#
+#     outcome = asyncio.run(loop.run_grounded(ticket, documentation_grounding(chunks)))
+#
+#     if not outcome.succeeded or outcome.draft is None:
+#         if outcome.infrastructure_failure:
+#             logger.error("dependency failure in Tier 2: %s", outcome.failure_reason)
+#             return ResolveOutcome(
+#                 CODE_INFRASTRUCTURE,
+#                 outcome.failure_reason,
+#                 EXIT_INFRASTRUCTURE,
+#                 # Merged, not double-splatted: both can carry closest_match
+#                 # when Tier 1 found no history, and two ** expansions with the
+#                 # same key are a TypeError rather than an override.
+#                 **{**measured, **tier2_measured},
+#             )
+#         return _no_resolution(
+#             f"{outcome.failure_reason} Best 0250 match "
+#             f"{tier2_stats.top_score:.4f}.",
+#             STAGE_REJECTED,
+#             stop_reason=outcome.stop_reason,
+#             **tier2_measured,
+#         )
+#
+#
+#     result = success_from_docs(
+#         recommendation=outcome.draft.recommendation,
+#         justification=outcome.draft.justification
+#         or f"Derived from {len(chunks)} 0250 standard section(s).",
+#         top_score=tier2_stats.top_score,
+#         chunks=chunks,
+#         closest_matching_solution=_source_list([(c.citation, c.score) for c in chunks]),
+#     )
+#     return ResolveOutcome(
+#         CODE_SUCCESS_DOC,
+#         f"{tier1_detail} Resolved instead from {len(chunks)} 0250 section(s) at "
+#         f"{result.confidence} confidence: {', '.join(result.referenced_sources)}.",
+#         EXIT_OK,
+#         resolution_source=result.resolution_source,
+#         results=(result,),
+#         # Merged for the same reason as the infrastructure path above. A part
+#         # with no history whose standards lookup SUCCEEDED crashed here with
+#         # "got multiple values for keyword argument 'closest_match'" -- and
+#         # reported it as an infrastructure fault, so the robot retried a
+#         # ticket that would fail identically every time.
+#         **{**measured, **tier2_measured},
+#     )
+# END 0250 OUT OF SCOPE
 
 
 def resolve_main(argv: list[str] | None = None) -> int:
@@ -5632,12 +5710,11 @@ BULK_RESULT_COLUMNS = (
     "Confidence_Score",
     "Referenced_Sources",
     "Resolution_Source",
-    # The record or the 0250 sections each solution came from, as output.xlsx
-    # gives them.
+    # The record each solution came from, as output.xlsx gives it.
     *RECORD_COLUMNS,
-    *STANDARD_COLUMNS,
+    # 0250 OUT OF SCOPE: *STANDARD_COLUMNS,
     "Tier1_Score",
-    "Tier2_Score",
+    # 0250 OUT OF SCOPE: "Tier2_Score",
     # Why this row produced nothing, as one of a fixed set of values rather
     # than as prose. Reason says it in English already; this is the column you
     # can group by, which is what turns "your checks are too strict" from an
@@ -5649,8 +5726,7 @@ BULK_RESULT_COLUMNS = (
     # What the reviewer should read before pasting, when the recommendation is
     # archive text sent unchanged.
     "Cascade_Warnings",
-    # The shortlisted historical solutions, or the 0250 sections the Tier-2
-    # Actor was shown.
+    # The shortlisted historical solutions.
     # Put beside its recommendation because the commonest question about a bad
     # answer is "what was it looking at?", and answering it from the SPS IDs
     # alone means a lookup per row.
@@ -5740,8 +5816,9 @@ def result_for(outcome, duration: float) -> list[dict[str, str]]:
         # Blank rather than 0 when nothing was scored: an unknown part never
         # reaches the encoder, and 0 reads as a match that scored badly.
         "Tier1_Score": round(outcome.top_score, 4) if outcome.top_score else "",
-        "Tier2_Score": round(outcome.tier2_top_score, 4) if outcome.tier2_top_score else "",
-        "Matched_Solutions": "\n\n".join(outcome.evidence + outcome.tier2_evidence),
+        # 0250 OUT OF SCOPE: "Tier2_Score": round(outcome.tier2_top_score, 4) if outcome.tier2_top_score else "",
+        # 0250 OUT OF SCOPE: "Matched_Solutions": "\n\n".join(outcome.evidence + outcome.tier2_evidence),
+        "Matched_Solutions": "\n\n".join(outcome.evidence),
         "Embedding_Model": outcome.embedding_model,
         "Duration_Seconds": round(duration, 2),
     }
@@ -5749,7 +5826,8 @@ def result_for(outcome, duration: float) -> list[dict[str, str]]:
         return [{**shared, "Solution_Rank": "", "Cascade_Warnings": "", "AI_Recommendation": "",
                  "Justification": "", "Confidence_Score": "", "Referenced_Sources": "",
                  "Resolution_Source": "",
-                 **dict.fromkeys(RECORD_COLUMNS + STANDARD_COLUMNS, "")}]
+                 # 0250 OUT OF SCOPE: **dict.fromkeys(RECORD_COLUMNS + STANDARD_COLUMNS, "")}]
+                 **dict.fromkeys(RECORD_COLUMNS, "")}]
     return [
         {
             **shared,
@@ -5761,7 +5839,7 @@ def result_for(outcome, duration: float) -> list[dict[str, str]]:
             "Referenced_Sources": ", ".join(result.referenced_sources),
             "Resolution_Source": result.resolution_source,
             **record_columns(result),
-            **standard_columns(result),
+            # 0250 OUT OF SCOPE: **standard_columns(result),
         }
         for position, result in enumerate(results, 1)
     ]
@@ -5788,12 +5866,14 @@ def run_row(row: dict[str, Any], columns: Sequence[str], work: Path, args) -> li
     ]
     if args.threshold is not None:
         argv += ["--threshold", str(args.threshold)]
-    if args.tier2_threshold is not None:
-        argv += ["--tier2-threshold", str(args.tier2_threshold)]
-    if args.docs_dir:
-        argv += ["--docs-dir", str(args.docs_dir)]
-    if args.no_tier2:
-        argv.append("--no-tier2")
+    # 0250 OUT OF SCOPE: passing the Tier-2 options through to resolve.
+    # if args.tier2_threshold is not None:
+    #     argv += ["--tier2-threshold", str(args.tier2_threshold)]
+    # if args.docs_dir:
+    #     argv += ["--docs-dir", str(args.docs_dir)]
+    # if args.no_tier2:
+    #     argv.append("--no-tier2")
+    # END 0250 OUT OF SCOPE
     if args.commodity_file:
         argv += ["--commodity-file", str(args.commodity_file)]
 
@@ -5834,15 +5914,17 @@ def summarise_bulk(results: Sequence[dict[str, str]]) -> str:
         if str(r.get("No_Recommendation_Reason", "")) != ""
     )
     if reasons:
-        blocked = sum(v for k, v in reasons.items() if k.startswith(("GATE_", "JUDGE_")))
+        # 0250 OUT OF SCOPE: blocked = sum(v for k, v in reasons.items() if k.startswith(("GATE_", "JUDGE_")))
         lines.append("  of those without one, why:")
         for key, count in reasons.most_common():
             lines.append(f"    {count:5d}  {key}")
-        total = sum(reasons.values())
-        lines.append(
-            f"    -> {blocked} of {total} were stopped by a supplier-safety check; "
-            f"{total - blocked} by the data."
-        )
+        # 0250 OUT OF SCOPE: the count of rows a supplier-safety check stopped, which only the Actor/Judge loop did.
+        # total = sum(reasons.values())
+        # lines.append(
+        #     f"    -> {blocked} of {total} were stopped by a supplier-safety check; "
+        #     f"{total - blocked} by the data."
+        # )
+        # END 0250 OUT OF SCOPE
 
     scored = sorted(
         float(r["Tier1_Score"]) for r in results if str(r.get("Tier1_Score", "")) != ""
@@ -5873,10 +5955,10 @@ def bulk_parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Where to write the results copy (default: <tickets>_results.xlsx beside the input). "
         "The input is never modified.",
     )
-    parser.add_argument("--docs-dir", default=None, help="0250 standards folder for Tier 2")
-    parser.add_argument("--no-tier2", action="store_true", help="History only")
+    # 0250 OUT OF SCOPE: parser.add_argument("--docs-dir", default=None, help="0250 standards folder for Tier 2")
+    # 0250 OUT OF SCOPE: parser.add_argument("--no-tier2", action="store_true", help="History only")
     parser.add_argument("--threshold", type=float, default=None, help="Tier-1 gate override")
-    parser.add_argument("--tier2-threshold", type=float, default=None, help="Tier-2 gate override")
+    # 0250 OUT OF SCOPE: parser.add_argument("--tier2-threshold", type=float, default=None, help="Tier-2 gate override")
     parser.add_argument(
         "--commodity-file", default=None,
         help=f"Commodity groups .csv/.xlsx, or {COMMODITY_GROUPS_ENV}",
@@ -6099,15 +6181,19 @@ EVAL_RESULT_COLUMNS = (
     "Intent_Score",
     "Intent_Threshold",
     "Solutions_Sent",
-    # Tier 2 is calibrated the same way and needs the same columns. They are
-    # kept separate from the Tier-1 ones rather than reusing them: the two
-    # tiers score in different ranges, so one pooled column could not be
-    # calibrated against anything.
+    # 0250 OUT OF SCOPE: why Tier 2 had calibration columns of its own.
+    # # Tier 2 is calibrated the same way and needs the same columns. They are
+    # # kept separate from the Tier-1 ones rather than reusing them: the two
+    # # tiers score in different ranges, so one pooled column could not be
+    # # calibrated against anything.
+    # END 0250 OUT OF SCOPE
     "Resolution_Source",
-    "Tier2_Score",
-    "Tier2_Threshold",
-    "Tier2_Chunks",
-    "Tier2_Cache",
+    # 0250 OUT OF SCOPE: Tier 2's calibration columns.
+    # "Tier2_Score",
+    # "Tier2_Threshold",
+    # "Tier2_Chunks",
+    # "Tier2_Cache",
+    # END 0250 OUT OF SCOPE
     "Duration_Seconds",
     "Ticket_File",
     "History_File",
@@ -6144,10 +6230,12 @@ class Row:
     intent_threshold: float | str = ""
     solutions: int | str = ""
     resolution_source: str = ""
-    tier2_score: float | str = ""
-    tier2_threshold: float | str = ""
-    tier2_chunks: int | str = ""
-    tier2_cache: str = ""
+    # 0250 OUT OF SCOPE: Tier 2's calibration fields.
+    # tier2_score: float | str = ""
+    # tier2_threshold: float | str = ""
+    # tier2_chunks: int | str = ""
+    # tier2_cache: str = ""
+    # END 0250 OUT OF SCOPE
     duration: float = 0.0
     ticket: str = ""
     history: str = ""
@@ -6167,10 +6255,12 @@ class Row:
             "Intent_Threshold": self.intent_threshold,
             "Solutions_Sent": self.solutions,
             "Resolution_Source": self.resolution_source,
-            "Tier2_Score": self.tier2_score,
-            "Tier2_Threshold": self.tier2_threshold,
-            "Tier2_Chunks": self.tier2_chunks,
-            "Tier2_Cache": self.tier2_cache,
+            # 0250 OUT OF SCOPE: Tier 2's calibration columns.
+            # "Tier2_Score": self.tier2_score,
+            # "Tier2_Threshold": self.tier2_threshold,
+            # "Tier2_Chunks": self.tier2_chunks,
+            # "Tier2_Cache": self.tier2_cache,
+            # END 0250 OUT OF SCOPE
             "Duration_Seconds": round(self.duration, 2),
             "Ticket_File": self.ticket,
             "History_File": self.history,
@@ -6321,13 +6411,15 @@ def run_case(case: Case, work_dir: Path, threshold: float | None,
         row.solutions = len(outcome.results)
 
     row.resolution_source = outcome.resolution_source
-    row.tier2_cache = outcome.tier2_cache_state
-    # Populated only when Tier 2 actually ran, so a blank means "Tier 1
-    # answered" rather than "Tier 2 scored zero".
-    if outcome.tier2_cache_state and outcome.tier2_cache_state != "absent":
-        row.tier2_score = round(outcome.tier2_top_score, 4)
-        row.tier2_threshold = round(outcome.tier2_threshold, 4)
-        row.tier2_chunks = outcome.tier2_chunks
+    # 0250 OUT OF SCOPE: Tier 2's calibration values.
+    # row.tier2_cache = outcome.tier2_cache_state
+    # # Populated only when Tier 2 actually ran, so a blank means "Tier 1
+    # # answered" rather than "Tier 2 scored zero".
+    # if outcome.tier2_cache_state and outcome.tier2_cache_state != "absent":
+    #     row.tier2_score = round(outcome.tier2_top_score, 4)
+    #     row.tier2_threshold = round(outcome.tier2_threshold, 4)
+    #     row.tier2_chunks = outcome.tier2_chunks
+    # END 0250 OUT OF SCOPE
     return row
 
 
@@ -6587,9 +6679,9 @@ def ingest_main(argv: list[str] | None = None) -> int:
 # AZURE (the default, and the only encoder in the pipeline) checks that the
 # deployment is reachable, that its vectors are unit length so the NumPy matmul
 # really is a cosine, that a batch comes back in the order it was sent, and then
-# scores real SPS text against the 0.50 Tier-1 gate and a standards passage
-# against the 0.35 Tier-2 gate. Both of those numbers are unmeasured guesses, so
-# this is the first honest look at them.
+# scores real SPS text against the Tier-1 gate. That number is an unmeasured
+# guess, so this is the first honest look at it. (0250 OUT OF SCOPE: it also
+# scored a standards passage against the Tier-2 gate; that step is commented out.)
 #
 # PROBE is for setting those numbers rather than sanity-checking them. It scores
 # labelled pairs -- your judgement of which belong together -- and reports the
@@ -6605,25 +6697,27 @@ PARAPHRASE = "Cracks found in the weld seam of the mounting bracket at goods-in"
 NEAR = "Weld porosity detected on the bracket joint during inspection"
 UNRELATED = "Outer carton label misprinted on the shipment packaging"
 
-# A Tier-2 comparison needs a standards passage, not another defect sentence:
-# the whole reason Tier 2 has its own threshold is that a section answers a
-# ticket without resembling it.
-STANDARD_RELEVANT = (
-    "[0250-Weld-Standards.docx \u00a7 4.2 Weld Seam Cracking] \n"
-    "Cracking in a fillet or butt weld seam is cause for rejection of the "
-    "affected part. On discovery at incoming inspection, segregate the affected "
-    "lot and quarantine it pending disposition. The cracked seam shall be ground "
-    "out to sound metal for the full length of the crack plus 25 mm beyond each "
-    "visible end, then re-welded to the original joint profile and re-inspected "
-    "by dye penetrant."
-)
-STANDARD_UNRELATED = (
-    "[0250-Packaging-Standards.docx \u00a7 2.1 Carton Labelling] \n"
-    "Each outer carton shall carry a label showing the part number, the "
-    "revision, the quantity contained and the date of packing. Labels shall be "
-    "printed at 300 dpi or better and shall remain legible after transit."
-)
-TIER2_QUERY = f"Issue Type: Quality | Defect: {PROBLEM}"
+# 0250 OUT OF SCOPE: the standards passages the Tier-2 check scored.
+# # A Tier-2 comparison needs a standards passage, not another defect sentence:
+# # the whole reason Tier 2 has its own threshold is that a section answers a
+# # ticket without resembling it.
+# STANDARD_RELEVANT = (
+#     "[0250-Weld-Standards.docx \u00a7 4.2 Weld Seam Cracking] \n"
+#     "Cracking in a fillet or butt weld seam is cause for rejection of the "
+#     "affected part. On discovery at incoming inspection, segregate the affected "
+#     "lot and quarantine it pending disposition. The cracked seam shall be ground "
+#     "out to sound metal for the full length of the crack plus 25 mm beyond each "
+#     "visible end, then re-welded to the original joint profile and re-inspected "
+#     "by dye penetrant."
+# )
+# STANDARD_UNRELATED = (
+#     "[0250-Packaging-Standards.docx \u00a7 2.1 Carton Labelling] \n"
+#     "Each outer carton shall carry a label showing the part number, the "
+#     "revision, the quantity contained and the date of packing. Labels shall be "
+#     "printed at 300 dpi or better and shall remain legible after transit."
+# )
+# TIER2_QUERY = f"Issue Type: Quality | Defect: {PROBLEM}"
+# END 0250 OUT OF SCOPE
 
 
 def l2(vector) -> float:
@@ -6781,36 +6875,38 @@ def verify_azure(checks: "Checks", quiet: bool) -> None:
         f"is expected: telling these apart is the intent scorer's job, not the cosine's.",
     )
 
-    # ------------------------------------------------- 5. Tier-2 calibration
-    print(f"\n5. Tier-2 cosine behaviour (gate is {TIER2_AZURE_THRESHOLD})")
-    try:
-        t2 = AzureEmbedder(settings).embed_batch(
-            [TIER2_QUERY, STANDARD_RELEVANT, STANDARD_UNRELATED]
-        )
-    except AzureEmbeddingError as exc:
-        checks.check("Tier-2 embedding request succeeds", False, str(exc))
-        return
-    relevant = cosine(t2[0], t2[1])
-    unrelated = cosine(t2[0], t2[2])
-    if not quiet:
-        print(f"\n    {'passage':24s} {'cosine':>10s}")
-        print(f"    {'relevant standard':24s} {relevant:10.4f}")
-        print(f"    {'unrelated standard':24s} {unrelated:10.4f}\n")
-    checks.check(
-        "the relevant standard outranks the unrelated one",
-        relevant > unrelated,
-        f"{relevant:.4f} > {unrelated:.4f}",
-    )
-    checks.check(
-        f"the relevant standard clears the {TIER2_AZURE_THRESHOLD} gate",
-        relevant >= TIER2_AZURE_THRESHOLD,
-        f"{relevant:.4f}",
-    )
-    checks.check(
-        f"the unrelated standard is blocked by the {TIER2_AZURE_THRESHOLD} gate",
-        unrelated < TIER2_AZURE_THRESHOLD,
-        f"{unrelated:.4f} -- set SPS_TIER2_THRESHOLD between the two numbers above",
-    )
+    # 0250 OUT OF SCOPE: step 5, the Tier-2 gate check.
+    # # ------------------------------------------------- 5. Tier-2 calibration
+    # print(f"\n5. Tier-2 cosine behaviour (gate is {TIER2_AZURE_THRESHOLD})")
+    # try:
+    #     t2 = AzureEmbedder(settings).embed_batch(
+    #         [TIER2_QUERY, STANDARD_RELEVANT, STANDARD_UNRELATED]
+    #     )
+    # except AzureEmbeddingError as exc:
+    #     checks.check("Tier-2 embedding request succeeds", False, str(exc))
+    #     return
+    # relevant = cosine(t2[0], t2[1])
+    # unrelated = cosine(t2[0], t2[2])
+    # if not quiet:
+    #     print(f"\n    {'passage':24s} {'cosine':>10s}")
+    #     print(f"    {'relevant standard':24s} {relevant:10.4f}")
+    #     print(f"    {'unrelated standard':24s} {unrelated:10.4f}\n")
+    # checks.check(
+    #     "the relevant standard outranks the unrelated one",
+    #     relevant > unrelated,
+    #     f"{relevant:.4f} > {unrelated:.4f}",
+    # )
+    # checks.check(
+    #     f"the relevant standard clears the {TIER2_AZURE_THRESHOLD} gate",
+    #     relevant >= TIER2_AZURE_THRESHOLD,
+    #     f"{relevant:.4f}",
+    # )
+    # checks.check(
+    #     f"the unrelated standard is blocked by the {TIER2_AZURE_THRESHOLD} gate",
+    #     unrelated < TIER2_AZURE_THRESHOLD,
+    #     f"{unrelated:.4f} -- set SPS_TIER2_THRESHOLD between the two numbers above",
+    # )
+    # END 0250 OUT OF SCOPE
 
     # A recall filter: it must admit everything that could be the answer --
     # the paraphrase above all -- and need only keep out what plainly is not.
@@ -6821,8 +6917,9 @@ def verify_azure(checks: "Checks", quiet: bool) -> None:
         print(
             f"\n  Suggested gates from this run: Tier 1 between "
             f"{must_block:.4f} and {must_admit:.4f} (nearer the low end: it is a recall "
-            f"filter), "
-            f"Tier 2 between {unrelated:.4f} and {relevant:.4f}."
+            # 0250 OUT OF SCOPE: f"filter), "
+            # 0250 OUT OF SCOPE: f"Tier 2 between {unrelated:.4f} and {relevant:.4f}."
+            f"filter)."
         )
     else:
         print(

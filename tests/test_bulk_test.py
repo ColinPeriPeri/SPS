@@ -28,38 +28,43 @@ def _stubbed_azure(azure_embeddings):
     """Azure is the only encoder, so every row needs the stub to embed at all."""
 
 
-class _Draft:
-    recommendation = "1. Rework the weld seam and re-inspect."
-    justification = "Drawn from SPS-1001."
-
-
-class _Outcome:
-    draft = _Draft()
-    attempts = 1
-    critiques: list = []
-    failure_reason = ""
-    infrastructure_failure = False
-    tier = "historical"
-    succeeded = True
+# 0250 OUT OF SCOPE: the Actor/Judge loop's stubbed outcome.
+# class _Draft:
+#     recommendation = "1. Rework the weld seam and re-inspect."
+#     justification = "Drawn from SPS-1001."
+#
+#
+# class _Outcome:
+#     draft = _Draft()
+#     attempts = 1
+#     critiques: list = []
+#     failure_reason = ""
+#     infrastructure_failure = False
+#     tier = "historical"
+#     succeeded = True
+# END 0250 OUT OF SCOPE
 
 
 @pytest.fixture
 def passing_llm(monkeypatch):
     """Tier 1 succeeds by scoring intent high, not by drafting.
 
-    The loop stays stubbed because Tier 2 still uses it; what makes a row PASS
-    here is the intent score, and the recommendation that results is the
-    matched record's own solution rather than anything a model wrote.
+    What makes a row PASS here is the intent score, and the recommendation that
+    results is the matched record's own solution rather than anything a model
+    wrote. (0250 OUT OF SCOPE: the Actor/Judge loop it also stubbed for Tier 2
+    is commented out.)
     """
-    class Loop:
-        def __init__(self, *a, **k):
-            pass
-
-        async def run(self, ticket, candidates):
-            return _Outcome()
-
-        async def run_grounded(self, ticket, grounding):
-            return _Outcome()
+    # 0250 OUT OF SCOPE: the stub of the Actor/Judge loop.
+    # class Loop:
+    #     def __init__(self, *a, **k):
+    #         pass
+    #
+    #     async def run(self, ticket, candidates):
+    #         return _Outcome()
+    #
+    #     async def run_grounded(self, ticket, grounding):
+    #         return _Outcome()
+    # END 0250 OUT OF SCOPE
 
     async def fake_score_intent(client, ticket, candidates):
         from sps import IntentOutcome, ScoredCandidate
@@ -74,7 +79,7 @@ def passing_llm(monkeypatch):
             ),
         )
 
-    monkeypatch.setattr("sps.ActorCriticLoop", Loop)
+    # 0250 OUT OF SCOPE: monkeypatch.setattr("sps.ActorCriticLoop", Loop)
     monkeypatch.setattr("sps.AzureOpenAIChatClient", lambda *a, **k: object())
     monkeypatch.setattr("sps.score_intent", fake_score_intent)
 
@@ -318,8 +323,7 @@ def test_each_row_is_resolved_independently(tmp_path, passing_llm):
     codes = {r["SPS_ID"]: r["Status_Code"] for r in read_sheet(out)}
     assert codes["T-1"] == "SUCCESS_HISTORICAL"
     assert codes["T-2"] == "NO_MATCHES"
-    # A blank part number no longer ends the run: Tier 1 cannot filter without
-    # it, so the ticket falls through and reports what Tier 2 made of it.
+    # A blank part number has nothing to search, so it ends as NO_MATCHES.
     assert codes["T-3"] == "NO_MATCHES"
     # A blank description still does, because both tiers match on that text.
     assert codes["T-4"] == "INVALID_INPUT"

@@ -60,6 +60,7 @@
   <text class="sub" x="144" y="405">same question. Up to three above 75% are sent as written.</text>
 
   <!-- SOURCE 2 -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <rect class="box" x="630" y="316" width="450" height="116" fill="#eaf2f9" stroke="#2d6a9f"/>
   <text class="kick" x="654" y="341">SOURCE 2 — WHAT THE STANDARDS REQUIRE</text>
   <text class="lbl" x="654" y="366">The 0250 engineering standards</text>
@@ -69,24 +70,32 @@
   <path class="edge" d="M 570 374 L 624 374" marker-end="url(#a)"/>
   <text class="etxt" x="597" y="364" text-anchor="middle">if</text>
   <text class="etxt" x="597" y="393" text-anchor="middle">empty</text>
+  END 0250 OUT OF SCOPE -->
 
   <!-- nothing relevant anywhere -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <path class="edged" d="M 1080 374 L 1150 374 L 1150 952 L 1096 952" marker-end="url(#a)"/>
   <text class="etxt" x="1146" y="400" text-anchor="end">nothing relevant</text>
+  END 0250 OUT OF SCOPE -->
 
   <!-- converge into draft -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <path class="edge" d="M 345 432 L 345 462 L 560 462 L 560 494" marker-end="url(#a)"/>
   <path class="edge" d="M 855 432 L 855 462 L 560 462"/>
+  END 0250 OUT OF SCOPE -->
 
   <!-- draft -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <rect class="box" x="385" y="496" width="350" height="66" fill="#f2f6fa" stroke="#7d93a8"/>
   <text class="lbl" x="560" y="522" text-anchor="middle">Draft a recommendation</text>
   <text class="sub" x="560" y="542" text-anchor="middle">Standards only. A past fix is sent as recorded;</text>
   <text class="sub" x="560" y="556" text-anchor="middle">nothing is written from the AI's own knowledge</text>
 
   <path class="edge" d="M 560 562 L 560 612" marker-end="url(#a)"/>
+  END 0250 OUT OF SCOPE -->
 
   <!-- THE GATES -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <rect class="box" x="270" y="614" width="580" height="232" fill="#fff8ec" stroke="#c99a3e"/>
   <text class="kickg" x="296" y="640">FOUR CHECKS ON ANYTHING THE AI WRITES</text>
 
@@ -109,24 +118,45 @@
   <text class="num" x="310" y="812" text-anchor="middle">4</text>
   <text class="chk" x="332" y="805">It answers what this ticket actually asked</text>
   <text class="chks" x="332" y="822">A generic process step is not an answer to a specific request</text>
+  END 0250 OUT OF SCOPE -->
 
   <!-- rewrite loop -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <path class="edge" d="M 270 730 L 196 730 L 196 529 L 379 529" marker-end="url(#a)"/>
   <text class="etxt" x="188" y="646" text-anchor="end">a check fails:</text>
   <text class="etxt" x="188" y="662" text-anchor="end">rewrite and try again,</text>
   <text class="etxt" x="188" y="678" text-anchor="end">up to three attempts</text>
+  END 0250 OUT OF SCOPE -->
 
   <!-- outcomes -->
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2: the standards source, drafting, the four checks and the rewrite loop.
   <path class="edge" d="M 560 846 L 560 876 L 370 876 L 370 910" marker-end="url(#a)"/>
   <text class="etxt" x="424" y="869" text-anchor="middle">all four pass</text>
 
   <path class="edge" d="M 560 846 L 560 876 L 876 876 L 876 910" marker-end="url(#a)"/>
   <text class="etxt" x="726" y="869" text-anchor="middle">still failing after three attempts</text>
+  END 0250 OUT OF SCOPE -->
+
+  <!-- 0250 OUT OF SCOPE (replacement): with Tier 2 commented out, source 1 leads straight to the two outcomes. -->
+  <path class="edge" d="M 345 432 L 345 910" marker-end="url(#a)"/>
+  <text class="etxt" x="357" y="470">a record asks the same question:</text>
+  <text class="etxt" x="357" y="486">up to three are sent as recorded</text>
+  <path class="edge" d="M 570 374 L 876 374 L 876 910" marker-end="url(#a)"/>
+  <text class="etxt" x="724" y="364" text-anchor="middle">none asks the same question</text>
+  <rect class="box" x="400" y="600" width="400" height="104" fill="#fbfcfd" stroke="#b8c2cc" stroke-dasharray="6 5"/>
+  <text class="kickg" x="600" y="632" text-anchor="middle">0250 OUT OF SCOPE</text>
+  <text class="sub" x="600" y="656" text-anchor="middle">The standards source, the AI drafting and its</text>
+  <text class="sub" x="600" y="674" text-anchor="middle">four checks are commented out in the code,</text>
+  <text class="sub" x="600" y="692" text-anchor="middle">and in the source of this diagram.</text>
 
   <rect class="box" x="150" y="912" width="440" height="80" fill="#e9f5ec" stroke="#2f8a4e"/>
   <text class="lbl" x="370" y="941" text-anchor="middle">A recommendation</text>
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): the standards sections a Tier-2 answer cited.
   <text class="sub" x="370" y="961" text-anchor="middle">Together with the records or standards</text>
   <text class="sub" x="370" y="976" text-anchor="middle">sections it was drawn from</text>
+  END 0250 OUT OF SCOPE -->
+  <text class="sub" x="370" y="961" text-anchor="middle">Together with the past records</text>
+  <text class="sub" x="370" y="976" text-anchor="middle">it was drawn from</text>
 
   <rect class="box" x="656" y="912" width="440" height="80" fill="#f4f5f6" stroke="#9aa5b1"/>
   <text class="lbl" x="876" y="941" text-anchor="middle">No recommendation available</text>
@@ -145,5 +175,8 @@
   <rect class="box" x="450" y="1148" width="220" height="44" fill="#f2f6fa" stroke="#7d93a8"/>
   <text class="lbl" x="560" y="1176" text-anchor="middle">Sent to the supplier</text>
 
+  <!-- 0250 OUT OF SCOPE (no longer part of the scope): the footer's clause about AI-written text.
   <text class="foot" x="48" y="1216">The system holds no opinion of its own. A past fix is sent exactly as it was recorded; anything the AI writes itself must pass all four checks first.</text>
+  END 0250 OUT OF SCOPE -->
+  <text class="foot" x="48" y="1216">The system holds no opinion of its own. A past fix is sent exactly as it was recorded, or nothing is sent.</text>
 </svg>

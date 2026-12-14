@@ -1,11 +1,18 @@
 # Supplier Problem Sheet (SPS) — Constrained RAG Pipeline
 
+> **0250 is no longer part of the scope.** Tier 2 — answering from the 0250
+> engineering standards through the Actor/Judge loop — is commented out in the
+> code, not deleted, and the parts of this README that described it are
+> commented out in its source. Search for `0250 OUT OF SCOPE` to find them.
+
 A constrained Retrieval-Augmented Generation pipeline that answers
 supplier-submitted problem sheets **strictly from historical precedent**. It never
 introduces external domain knowledge, never exposes internal tooling to suppliers,
 and always emits a status workbook for human admin review.
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): there were two tiers.
 Two tiers of evidence, and they work differently.
+END 0250 OUT OF SCOPE -->
 
 **Tier 1** answers from historical SPS records — the part's whole **commodity
 family** when a groups file says which parts belong together, otherwise the
@@ -14,18 +21,22 @@ decides which are making the same *request* as the ticket, and the pipeline
 sends **up to three** that clear the confidence gate, each **exactly as
 recorded** — no rewrite, no audit.
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2.
 **Tier 2** answers from the company's 0250 engineering standards, for a
 configured set of reason codes only, and it keeps the full Actor/Judge
 apparatus: a model drafts, a compliance auditor and two deterministic gates
 review, and an unverified draft is never sent.
 
 Neither tier is allowed to answer from the model's own knowledge.
+END 0250 OUT OF SCOPE -->
+
+The model is never allowed to answer from its own knowledge.
 
 Embeddings and generation both run on **Azure OpenAI**, at `temperature=0.0`,
 `top_p=0.1`. **No vector database server**: history lives in a local SQLite
 store (standard library) that mirrors the export, embeds each record once, and
-ranks a whole family exactly in NumPy; the standards corpus is embedded once and
-cached against a hash of itself.
+ranks a whole family exactly in NumPy.<!-- 0250 OUT OF SCOPE: ; the standards corpus is embedded once and
+cached against a hash of itself. -->
 
 > **Azure is the only encoder.** The local `bge-small` encoder was disabled and
 > has since been removed — see [The local encoder, removed](#the-local-encoder-removed).
@@ -35,7 +46,7 @@ cached against a hash of itself.
 All of it is two files: **`sps.py`**, everything that runs, and
 **`sps_prompts.py`**, everything the model reads. The code imports four
 packages — `openai`, `numpy`, `pydantic`, `openpyxl` — and otherwise only the
-standard library, which is also what reads a Word document and loads `.env`.
+standard library, which is also what loads `.env`<!-- 0250 OUT OF SCOPE: and, for Tier 2, reads a Word document -->.
 
 ---
 
@@ -71,7 +82,7 @@ Run the test suite:
 python -m pytest -q
 ```
 
-520 tests in about ten seconds, none of which needs a server or an Azure key.
+400 tests in about ten seconds, none of which needs a server or an Azure key.
 
 ---
 
@@ -80,14 +91,14 @@ python -m pytest -q
 | Path | Role |
 | --- | --- |
 | `sps.py` | **Everything that runs.** `python sps.py resolve \| bulk \| eval \| ingest \| check` |
-| `sps_prompts.py` | **Everything the model reads** — the intent scorer, the Tier-2 Actor and Judge, and their message builders |
+| `sps_prompts.py` | **Everything the model reads** — the intent scorer and its message builder (the Tier-2 Actor and Judge are commented out: 0250 is out of scope) |
 | `scripts/run_resolver.cmd` | UiPath wrapper for `resolve`; propagates the exit code. `<ticket> <history> <output-dir> [groups-file]` |
 | `scripts/run_bulk_test.cmd` | Wrapper for `bulk`. `<tickets> <history> [output-file] [groups-file]` |
 | `scripts/run_eval.cmd` | Wrapper for `eval`. `<test-dir> [output-dir] [history] [groups-file]` |
 | `scripts/run_ingest.cmd` | Wrapper for `ingest` — schedule it after each history export |
 | `tests/` | The suite, run with `python -m pytest` |
-| `samples/` | A ticket + history for smoke tests, a commodity groups file, a bulk sheet, six eval cases, twelve similarity pairs, three demo standards |
-| `data/0250_docs/` | Where the real 0250 standards go (ships empty) |
+| `samples/` | A ticket + history for smoke tests, a commodity groups file, a bulk sheet, six eval cases, twelve similarity pairs, three demo standards (0250, out of scope) |
+| `data/0250_docs/` | Where the real 0250 standards went (ships empty; 0250 is out of scope, so nothing reads it) |
 | `docs/` | Architecture diagrams |
 
 `sps.py` reads top to bottom in the order a ticket passes through it:
@@ -100,13 +111,13 @@ python -m pytest -q
 | Reading .csv and .xlsx | format dispatch and the strict type gate |
 | LLM response schemas | the pydantic models every model response is validated against |
 | Embedding | the Azure encoder |
-| Tier 2: reading the 0250 .docx standards | citable, section-bounded chunks |
-| Tier 2: the standards vector cache | hash-keyed, enriched query, search |
+| Tier 2: reading the 0250 .docx standards | citable, section-bounded chunks — **commented out: 0250 is out of scope** |
+| Tier 2: the standards vector cache | hash-keyed, enriched query, search — **commented out: 0250 is out of scope** |
 | Tier 1: history retrieval | commodity families, reading the history, the history store, ranking |
 | The Azure OpenAI chat client | structured outputs, with a JSON-mode fallback |
 | The deterministic gates | record-specific references, and misattributed actions |
 | Tier 1: intent scoring | which past record asks the same question |
-| The Actor/Judge loop | schema-constrained drafting and audit — **Tier 2 only** |
+| The Actor/Judge loop | schema-constrained drafting and audit — **Tier 2 only; commented out: 0250 is out of scope** |
 | Building results, Writing workbooks | the rows, and the atomic writer |
 | Command: resolve, bulk, eval, ingest, check | the five commands, then the similarity probe and the entry point |
 
@@ -149,9 +160,12 @@ reviewer reads the record beside the answer rather than looking it up:
 | `Historical_Solution` | the record's solution — the same text as `AI_Recommendation`, which sends it unchanged |
 
 All six are **blank** on the no-recommendation row, which took no record (its
-near misses are in `Closest_Matching_Solution`, under their banner), and on a
-Tier-2 answer, which fills the four after them with the **0250 sections it was
-drawn from** instead:
+near misses are in `Closest_Matching_Solution`, under their banner).
+Percentages are truncated, never rounded up.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the four Standard_* columns a Tier-2 answer filled.
+The six were also blank on a Tier-2 answer, which filled the four after them
+with the **0250 sections it was drawn from** instead:
 
 | Column | Holds |
 | --- | --- |
@@ -174,6 +188,7 @@ Standard_Match_Percent  [1] 28%
 
 All four are blank on every other row. Percentages are truncated, never rounded
 up.
+END 0250 OUT OF SCOPE -->
 
 Both are one sheet named `Sheet1`, every cell stored as text — so `0012-43951`
 never becomes a date, and archive text beginning with `=` never becomes a
@@ -275,13 +290,19 @@ out of options, not merely that it did.
 | Code | Meaning | Typical routing |
 | --- | --- | --- |
 | `SUCCESS_HISTORICAL` | Answered from the part's own precedent | Admin review |
-| `SUCCESS_0250_DOC` | Answered from a 0250 standard | Admin review |
-| `NO_MATCHES` | No history for the part **and** no standard covered it | Master Data |
-| `BELOW_CONFIDENCE_THRESHOLD` | Candidates found in either tier, none cleared its gate | Reliability Engineer — a genuinely novel defect |
-| `LLM_AUDIT_REJECTED` | Candidates cleared the maths, then were refused: no record asked the same question (Tier 1's intent scorer), or the Tier-2 Actor or Judge declined | Human reviewer |
-| `INVALID_INPUT` | Bad part number, missing file, unsupported format | Fault the item |
+| `NO_MATCHES` | No history for the part — or no usable part number to search it by<!-- 0250 OUT OF SCOPE: **and** no standard covered it --> | Master Data |
+| `BELOW_CONFIDENCE_THRESHOLD` | Candidates found<!-- 0250 OUT OF SCOPE: in either tier -->, none cleared the gate | Reliability Engineer — a genuinely novel defect |
+| `LLM_AUDIT_REJECTED` | Candidates cleared the maths, then were refused: no record asked the same question (Tier 1's intent scorer)<!-- 0250 OUT OF SCOPE: , or the Tier-2 Actor or Judge declined --> | Human reviewer |
+| `INVALID_INPUT` | Blank or too-short problem description, missing file, unsupported format | Fault the item |
 | `INFRASTRUCTURE_ERROR` | Azure outage, unhandled crash | Retry |
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the code a Tier-2 answer reported.
+| `SUCCESS_0250_DOC` | Answered from a 0250 standard | Admin review |
+END 0250 OUT OF SCOPE -->
+
+The code says how far Tier 1 got: nothing retrieved < gated < read and refused.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): how two tiers' stages combined into one code.
 With two tiers the reported code is the **furthest stage either tier reached** —
 nothing retrieved < gated < audited and refused. A run where history reached the
 Judge and was refused while the standards had nothing to say is an audit
@@ -290,13 +311,18 @@ Master Data.
 
 A corollary worth knowing: with no 0250 corpus loaded, Tier 2 retrieves nothing
 and every code is Tier 1's own, identical to the behaviour before Tier 2 existed.
+END 0250 OUT OF SCOPE -->
 
-`Reason` carries the detail underneath — including the best score from *each*
-tier — because the code is for the robot's switch and the Reason is for the
+`Reason` carries the detail underneath — including the best score<!-- 0250 OUT OF SCOPE: from *each*
+tier --> — because the code is for the robot's switch and the Reason is for the
 human who has to act on it.
 
+`Status` is PASS for `SUCCESS_HISTORICAL` and FAIL for every other code.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the second success code.
 `Status` itself is still PASS or FAIL for both success codes, so a caller
 branching on `Status` is unaffected by the second tier.
+END 0250 OUT OF SCOPE -->
 
 ### When Tier 1 finds a match
 
@@ -324,16 +350,16 @@ is `SPS_INTENT_TOP_K` records (default 5), so it must be at least 3 for three
 solutions to be possible.
 
 **`Cascade_Warnings` is the only thing standing between the archive and the
-supplier.** It runs the same two scanners that *block* a draft in Tier 2, and
-here they only annotate:
+supplier.** It runs two deterministic scanners<!-- 0250 OUT OF SCOPE: , the same two that *block* a draft in Tier 2, -->
+and they only annotate:
 
 ```
 Contains: internal tracking identifier: 'ESW#20033465'; reference to an
 attachment: 'attachment'; reference to a prior conversation: 'Per discussed'
 ```
 
-The asymmetry is deliberate. Tier-2 text is written by a model, so rejecting it
-costs a retry. Tier-1 text is the archive's own and is sent as recorded —
+Annotating rather than blocking is deliberate.<!-- 0250 OUT OF SCOPE: The asymmetry is deliberate. Tier-2 text is written by a model, so rejecting it
+costs a retry. --> Tier-1 text is the archive's own and is sent as recorded —
 rejecting it would mean refusing a precedent the business asked to be sent. So
 the risk is named and the decision sits with the reviewer.
 
@@ -370,19 +396,19 @@ carries a **scored source list** instead:
 Intent scores across 2 record(s): SPS-1001 (100%), SPS-1003 (31%)
 ```
 
-In Tier 1 it reads `Intent scores across N record(s): …` — every record the
-intent scorer read, ordered by intent score. In Tier 2 it reads
+It reads `Intent scores across N record(s): …` — every record the
+intent scorer read, ordered by intent score.<!-- 0250 OUT OF SCOPE: In Tier 2 it reads
 `Synthesized from N record(s): …` — every standards section the Actor was given,
 and there a recommendation may combine several, so quoting one section would
 read as *the* source and invite a reviewer to check a step against a section it
-did not come from.
+did not come from. -->
 
 `Referenced_Sources` already lists the ids. What it cannot say is which scored
 100% and which 31%, and that is the one thing telling a reviewer where to look
 first.
 
-The source itself — the record, or the sections — has columns of its own
-(`Historical_*`, `Standard_*`), so it sits beside the answer rather than under
+The source itself — the record<!-- 0250 OUT OF SCOPE: , or the sections --> — has columns of its own
+(`Historical_*`<!-- 0250 OUT OF SCOPE: , `Standard_*` -->), so it sits beside the answer rather than under
 it.
 
 On a refusal the limit is **3**, not all of them: enough that a near-miss is not
@@ -424,17 +450,28 @@ arguing from:
 | `NO_HISTORY_FOR_PART` | The archive — this part is new |
 | `BELOW_THRESHOLD` | The gate, or the encoder |
 | `INTENT_BELOW_THRESHOLD` | The archive — records found and read, none asks the same question |
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the reasons only the Tier-2 Actor/Judge loop produced.
 | `ACTOR_ABSTAINED` | Tier 2 — the standards found do not answer this defect |
 | `GATE_UNTRANSFERABLE` | **Our checks** — attachment, ticket number, prior conversation |
 | `GATE_MISATTRIBUTED` | **Our checks** — the supplier was told to do the customer's job |
 | `JUDGE_REFUSED` | **Our checks** — failed the compliance audit |
+END 0250 OUT OF SCOPE -->
 
-The last three stop a Tier-2 draft. A Tier-1 answer is never stopped by them:
-it is the archive's own text, sent as recorded, and the same scanners annotate
-it in `Cascade_Warnings` instead.
+<!-- 0250 OUT OF SCOPE: The last three stop a Tier-2 draft. -->A Tier-1 answer is never stopped by the scanners:
+it is the archive's own text, sent as recorded, and they annotate it in
+`Cascade_Warnings` instead.
 
 `python sps.py bulk` tallies these at the end of a run and prints the split:
 
+```
+  of those without one, why:
+       6  BELOW_THRESHOLD
+       4  INTENT_BELOW_THRESHOLD
+       2  NO_HISTORY_FOR_PART
+```
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the supplier-safety split, which only Tier-2 stops fed.
 ```
   of those without one, why:
       14  ACTOR_ABSTAINED
@@ -446,9 +483,10 @@ it in `Cascade_Warnings` instead.
 That last line exists because "your checks are too strict" and "the archive has
 no answer" lead to opposite fixes, and the difference between them is countable
 rather than arguable. Run it before changing a guard.
+END 0250 OUT OF SCOPE -->
 
-`Resolution_Source` is `HISTORICAL_DATA` or `0250_DOCUMENTATION`, and
-`Referenced_Sources` holds SPS IDs or document citations to match. Both replace
+`Resolution_Source` is `HISTORICAL_DATA`, or `NONE` on a refusal<!-- 0250 OUT OF SCOPE: , or `0250_DOCUMENTATION` -->, and
+`Referenced_Sources` holds the SPS IDs<!-- 0250 OUT OF SCOPE: or document citations --> to match. Both replace
 the former `Referenced_SPS_IDs` column — **a breaking change** for anything
 reading that sheet by column name.
 
@@ -463,15 +501,21 @@ cannot succeed:
 
 ```
 validate -> sync store -> fetch family -> embed what is new -> rank -> gate -> intent scorer
+```
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the Tier-2 branch of the flow.
+```
+validate -> sync store -> fetch family -> embed what is new -> rank -> gate -> intent scorer
                                                                                     |
                                                         (nothing usable) -----------+
                                                                  |
                                   Tier 2:  load cache -> rank chunks -> gate -> Actor/Judge
 ```
+END 0250 OUT OF SCOPE -->
 
-A malformed part number is rejected before anything is embedded. Tier 2 runs
+A malformed part number ends the run before anything is embedded.<!-- 0250 OUT OF SCOPE: Tier 2 runs
 only once all of Tier 1 has failed, which is what lets it afford to parse and
-embed a document corpus.
+embed a document corpus. -->
 
 ### Measured latency
 
@@ -578,13 +622,16 @@ failure its mixed-encoder warning existed to catch.
 ### Thresholds
 
 A threshold is a property of one model's scoring distribution and does not
-survive a change of encoder. Three gate the pipeline, one per comparison:
+survive a change of encoder. Two gate the pipeline, one per comparison<!-- 0250 OUT OF SCOPE: there were three; TIER2_AZURE_THRESHOLD gated Tier 2 -->:
 
 | | default | what it decides | basis |
 | --- | --- | --- | --- |
 | `AZURE_EMBEDDING_THRESHOLD` | **0.30** | Tier 1's cosine — a **recall filter**: which records the intent scorer gets to read | **Provisional, never measured.** Lowered from 0.50 when intent scoring took over the decision, so wording similarity cannot silently discard a record whose request matches |
 | `SPS_INTENT_THRESHOLD` | **0.75** | Tier 1's **decision**: the intent score a record must reach for its solution to be sent | An LLM's score, not a calibrated probability |
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2's cosine gate.
 | `TIER2_AZURE_THRESHOLD` | **0.35** | Tier 2's cosine gate | **Provisional twice over** — the old 0.50 scaled by bge-small's Tier-1:Tier-2 ratio |
+END 0250 OUT OF SCOPE -->
 
 > **Every gating decision the pipeline makes rests on an unmeasured number.**
 > Removing the local encoder retired the two measured thresholds. How far off
@@ -593,15 +640,15 @@ survive a change of encoder. Three gate the pipeline, one per comparison:
 > `text-embedding-ada-002` keeps even unrelated pairs above 0.7, where these
 > gates would admit essentially everything.
 >
-> `python sps.py check` reads both cosine gates against the real deployment and
-> suggests a range for each. Run it before trusting either, and widen it with
+> `python sps.py check` reads the cosine gate against the real deployment and
+> suggests a range<!-- 0250 OUT OF SCOPE: ; it read Tier 2's gate too -->. Run it before trusting it, and widen it with
 > `python sps.py eval`.
 
 Tier 1's cosine gate is overridden by `--threshold`, then
 `SPS_CONFIDENCE_THRESHOLD`, then `AZURE_EMBEDDING_THRESHOLD`, before the
-built-in 0.30. Tier 2's by `--tier2-threshold`, then `SPS_TIER2_THRESHOLD`, then
-`TIER2_AZURE_THRESHOLD`. The intent gate by `SPS_INTENT_THRESHOLD`. One override
-spanning both tiers would be a single number standing for two comparisons.
+built-in 0.30.<!-- 0250 OUT OF SCOPE: Tier 2's by `--tier2-threshold`, then `SPS_TIER2_THRESHOLD`, then
+`TIER2_AZURE_THRESHOLD`. --> The intent gate by `SPS_INTENT_THRESHOLD`.<!-- 0250 OUT OF SCOPE: One override
+spanning both tiers would be a single number standing for two comparisons. -->
 
 The family pool is up to 100x larger than one part's history, which moves the
 distribution the 0.30 recall gate sits in. Re-run `check --probe` and the
@@ -622,20 +669,28 @@ injected:<name>                  a stand-in handed in through the test seam
 skimming the sheet — or a caller reading only the first four columns — sees which
 encoder ran without needing to know the column exists.
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2's encoder in the column.
 The column kept its value after the fallback was removed: a ticket whose Tier 1
 never embedded — an unknown part stops before anything is encoded — still
 reports Tier 2's encoder if Tier 2 ran, so a run that embedded is never recorded
 as one that did not.
+END 0250 OUT OF SCOPE -->
 
 Metadata boosting is gone from this path entirely: part number is an exact
 filter, and the other boosts existed to discriminate within a mixed-part result
-set that no longer occurs. On a Tier-1 answer `Confidence_Score` is the intent
-score of the record sent; on a Tier-2 answer, the best cosine among the sections
-used.
+set that no longer occurs. `Confidence_Score` is the intent
+score of the record sent<!-- 0250 OUT OF SCOPE: ; on a Tier-2 answer, the best cosine among the sections
+used -->.
 
 ---
 
 ## What must never reach a supplier
+
+> **0250 is out of scope.** This chapter was written when Tier 2 drafted text
+> and these checks blocked it. Tier 2 is commented out: what still runs are the
+> two deterministic scanners, which annotate a Tier-1 answer in
+> `Cascade_Warnings` and block nothing. The chapter stays as the record of why
+> each scanner exists.
 
 Two kinds of text reach `AI_Recommendation`, and they are guarded differently.
 **Tier-2 text is written by a model**, so it is drafted, scanned by two
@@ -800,6 +855,10 @@ bulk sheet shows how much of your history is like this.
 
 ## Tier 2: the 0250 standards fallback
 
+> **0250 is no longer part of the scope.** Tier 2 is commented out in the code,
+> and this section is commented out in the source of this README.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the whole Tier-2 section.
 When Tier 1 produces no recommendation — no matching part, nothing similar
 enough, or no record asking the same question — and the ticket's reason code is
 one listed in `SPS_TIER2_REASON_CODES`, the resolver searches the 0250
@@ -940,6 +999,7 @@ Citations in `Referenced_Sources` are taken from the retrieved chunks, never fro
 the model's prose — the same reason confidence and SPS IDs are supplied from
 measurement in Tier 1. A model asked to author its own citation can invent one.
 The same chunks fill the `Standard_*` columns of `output.xlsx`.
+END 0250 OUT OF SCOPE -->
 
 ---
 
@@ -967,7 +1027,7 @@ Output defaults to `<tickets>_results.xlsx` beside the input.
 | | |
 | --- | --- |
 | **Original columns** | Preserved verbatim, in order, including ones the pipeline never reads |
-| **Appended** | `Status`, `Status_Code`, `Reason`, `Solution_Rank`, `AI_Recommendation`, `Justification`, `Confidence_Score`, `Referenced_Sources`, `Resolution_Source`, the ten `output.xlsx` source columns (`Historical_SPS_ID` … `Standard_Match_Percent`), `Tier1_Score`, `Tier2_Score`, `No_Recommendation_Reason`, `Closest_Matching_Solution`, `Cascade_Warnings`, `Matched_Solutions`, `Embedding_Model`, `Duration_Seconds` |
+| **Appended** | `Status`, `Status_Code`, `Reason`, `Solution_Rank`, `AI_Recommendation`, `Justification`, `Confidence_Score`, `Referenced_Sources`, `Resolution_Source`, the six `output.xlsx` record columns (`Historical_SPS_ID` … `Historical_Solution`)<!-- 0250 OUT OF SCOPE: the ten source columns, to `Standard_Match_Percent` -->, `Tier1_Score`<!-- 0250 OUT OF SCOPE: , `Tier2_Score` -->, `No_Recommendation_Reason`, `Closest_Matching_Solution`, `Cascade_Warnings`, `Matched_Solutions`, `Embedding_Model`, `Duration_Seconds` |
 | **Rows** | One per solution, up to three, in input order — each repeating the ticket's own columns so the sheet still filters as one table. A ticket that resolved nothing still has a row saying why |
 | **Output file** | An `.xlsx` that is none of the inputs. An existing file is replaced only if it is a results sheet already, as a re-run into the same `--output` is; anything else is refused, exit 2, before the first ticket |
 
@@ -998,8 +1058,8 @@ Sequential by design, one ticket at a time. Two things dominate a large run:
   beforehand); every later row finds the file unchanged and reads only its
   family from the store.
 - **A ticket costs one embedding call in Tier 1, and one intent-scoring call if
-  anything clears the cosine gate.** When Tier 2 runs it adds a query embedding
-  and up to six more LLM calls (three Actor/Judge rounds).
+  anything clears the cosine gate.**<!-- 0250 OUT OF SCOPE: When Tier 2 runs it adds a query embedding
+  and up to six more LLM calls (three Actor/Judge rounds). -->
 
 The summary at the end counts tickets, not rows.
 
@@ -1040,9 +1100,13 @@ run: it becomes a row saying what went wrong, and the batch carries on.
 | `Threshold_Applied`, `Cleared_Threshold` | what it was measured against, and the verdict |
 | `Candidates_Considered` | |
 | `Intent_Score`, `Intent_Threshold`, `Solutions_Sent` | the score that actually decides a Tier-1 answer, its gate, and how many solutions went out — blank when the case never reached the scorer |
-| `Resolution_Source`, `Tier2_Score`, `Tier2_Threshold`, `Tier2_Chunks`, `Tier2_Cache` | the same for Tier 2, kept apart because the tiers score in different ranges |
+| `Resolution_Source` | `HISTORICAL_DATA`, or `NONE` when nothing was sent |
 | `Duration_Seconds` | |
 | `Ticket_File`, `History_File` | which inputs produced this row |
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2's evaluator columns.
+| `Resolution_Source`, `Tier2_Score`, `Tier2_Threshold`, `Tier2_Chunks`, `Tier2_Cache` | the same for Tier 2, kept apart because the tiers score in different ranges |
+END 0250 OUT OF SCOPE -->
 
 So it calibrates both Tier-1 gates: the cosine (`Confidence_Score`) as a
 recall filter, and the intent score against your own judgement of which cases
@@ -1123,8 +1187,8 @@ Stated explicitly rather than buried:
    numbers as doubles, so leading zeros are lost in the sheet itself. Format such
    columns as Text, or supply CSV.
 
-3. **A blank part number is rejected, not broadened.** A ticket without one is
-   `INVALID_INPUT`; it does not fall back to searching the whole history. As a
+3. **A blank part number is not broadened.** A ticket without one ends as
+   `NO_MATCHES`, saying why; it does not fall back to searching the whole history. As a
    consequence, history rows with a blank `Part_Number` are unreachable to any
    ticket that supplies one — worth measuring the blank rate in the extract
    before an evaluation run.
@@ -1137,11 +1201,11 @@ Stated explicitly rather than buried:
    one intent-scoring call: the scorer ranks the five records against each
    other, and the top three that clear the gate are sent.
 
-6. **Prompt effectiveness is not unit-testable.** The tests pin the loop's
-   *control flow* (refinement, the circuit breaker, fail-closed behaviour) and
-   that the mandated constraints appear in the prompts. Whether the Judge
-   actually catches a given hallucination, or the intent scorer a different
-   request in the same words, is a model-behaviour question needing an
+6. **Prompt effectiveness is not unit-testable.** The tests pin<!-- 0250 OUT OF SCOPE: the loop's
+   *control flow* (refinement, the circuit breaker, fail-closed behaviour) and -->
+   that the mandated constraints appear in the prompt. Whether<!-- 0250 OUT OF SCOPE: the Judge
+   actually catches a given hallucination, or --> the intent scorer catches a different
+   request in the same words is a model-behaviour question needing an
    evaluation set of labelled cases against the real deployment.
 
 ---
@@ -1149,24 +1213,27 @@ Stated explicitly rather than buried:
 ## Test coverage
 
 ```
-tests/test_tier2_docs.py               74   docx reading, cache invalidation, Tier-2 gating, the routing matrix
-tests/test_transferable.py             62   the two local gates, and what they must NOT flag
+tests/test_transferable.py             58   the two local gates, and what they must NOT flag
 tests/test_resolver.py                 53   validation, reading history, ranking, dual workbooks, the writer
-tests/test_history_store.py            43   commodity families, the store, a 30k family, ingest, chunking
-tests/test_component_c_actor_critic.py 40   refinement, breaker, fail-closed, both gates, stop_reason, justification
+tests/test_history_store.py            45   commodity families, the store, a 30k family, ingest, chunking
+tests/test_config.py                   33   the .env reader, the command line, model/threshold single-sourcing
 tests/test_eval_batch.py               32   case discovery, per-case isolation, the score columns
 tests/test_file_reader.py              31   format dispatch, strict type gate, format agnosticism
 tests/test_similarity_probe.py         29   pair parsing, the recall gate, the probe report, check's readings
-tests/test_config.py                   29   the .env reader, the command line, model/threshold single-sourcing
-tests/test_intent_matching.py          25   intent scoring, failing closed, the reason-code gate
+tests/test_bulk_test.py                28   column preservation, row alignment, the not-attempted markers, the output guard
 tests/test_cascade_and_wording.py      24   verbatim cascade, the warning column, the refusal wording
-tests/test_bulk_test.py                24   column preservation, row alignment, the not-attempted markers
 tests/test_azure_embeddings.py         24   the only encoder: hard failure, config vs transient, threshold
-tests/test_structured_outputs.py       12   strict response_format, fallback, schema boundaries
-tests/test_solutions.py                10   up to three solutions, tie-breaks, the bulk and evaluator rows
-tests/test_golden.py                    6   the whole pipeline's output, pinned
+tests/test_intent_matching.py          17   intent scoring, failing closed
+tests/test_solutions.py                11   up to three solutions, tie-breaks, the record columns, the bulk and evaluator rows
+tests/test_structured_outputs.py        9   strict response_format, fallback, schema boundaries
+tests/test_golden.py                    4   the whole pipeline's output, pinned
 tests/test_dependencies.py              2   nothing beyond the standard library and four packages
 ```
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the test modules commented out with Tier 2.
+tests/test_tier2_docs.py               74   docx reading, cache invalidation, Tier-2 gating, the routing matrix
+tests/test_component_c_actor_critic.py 40   refinement, breaker, fail-closed, both gates, stop_reason, justification
+END 0250 OUT OF SCOPE -->
 
 `test_golden.py` runs the real pipeline over `samples/` with Azure stubbed and
 compares every workbook cell and every prompt the model was sent against
@@ -1176,9 +1243,9 @@ change is meant.
 
 `python sps.py check` checks the **live Azure deployment**: reachability,
 vector dimension, unit length, batch ordering, and then real cosine numbers for
-related versus unrelated SPS text scored against both cosine gates. It ends by
-suggesting a range for each. That is the fastest way to find out whether 0.30
-and 0.35 are anywhere near right on a new deployment — both are guesses until
+related versus unrelated SPS text scored against the cosine gate<!-- 0250 OUT OF SCOPE: both cosine gates -->. It ends by
+suggesting a range. That is the fastest way to find out whether 0.30
+is anywhere near right on a new deployment<!-- 0250 OUT OF SCOPE: and 0.35, Tier 2's --> — it is a guess until
 it has been run.
 
 Four fixtures are scored. Because the Tier-1 cosine is a **recall filter** —

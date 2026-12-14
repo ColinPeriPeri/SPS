@@ -65,15 +65,10 @@
     "SPS_ID": "T-9001",
     "Similarity_Percent": "100%",
     "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "PASS",
     "Status_Code": "SUCCESS_HISTORICAL",
     "Supplier": "Acme Fabrication",
-    "Tier1_Score": "1.0",
-    "Tier2_Score": ""
+    "Tier1_Score": "1.0"
    },
    {
     "AI_Recommendation": "Reprint the carton labels and re-apply them over the originals without obscuring other markings. Verify print quality against a retained sample before release.",
@@ -98,15 +93,10 @@
     "SPS_ID": "T-9002",
     "Similarity_Percent": "100%",
     "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "PASS",
     "Status_Code": "SUCCESS_HISTORICAL",
     "Supplier": "Northgate Packaging",
-    "Tier1_Score": "1.0",
-    "Tier2_Score": ""
+    "Tier1_Score": "1.0"
    },
    {
     "AI_Recommendation": "No recommendation available.",
@@ -125,21 +115,16 @@
     "No_Recommendation_Reason": "INTENT_BELOW_THRESHOLD",
     "Part_Number": "0010-50850",
     "Problem_Description": "NTK holds one ESC unit whose marked revision does not match its actual product specification. We confirmed it satisfies the Rev 02 specification and plan to re-engrave before shipment. We request the issuance of an ESW.",
-    "Reason": "Best intent match 29% is below the 75% threshold across 1 record(s). Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS). Ticket intent: Intent: NTK holds one ESC unit whose marked revi Tier 2 skipped: no reason codes are configured (SPS_TIER2_REASON_CODES is empty).",
+    "Reason": "Best intent match 29% is below the 75% threshold across 1 record(s). Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS). Ticket intent: Intent: NTK holds one ESC unit whose marked revi",
     "Referenced_Sources": "",
     "Resolution_Source": "NONE",
     "SPS_ID": "T-9003",
     "Similarity_Percent": "",
     "Solution_Rank": "",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "FAIL",
     "Status_Code": "LLM_AUDIT_REJECTED",
     "Supplier": "NTK",
-    "Tier1_Score": "0.5647",
-    "Tier2_Score": ""
+    "Tier1_Score": "0.5647"
    }
   ]
  },
@@ -209,15 +194,10 @@
     "SPS_ID": "T-1001",
     "Similarity_Percent": "100%",
     "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "PASS",
     "Status_Code": "SUCCESS_HISTORICAL",
     "Supplier": "Acme Fabrication",
-    "Tier1_Score": "1.0",
-    "Tier2_Score": ""
+    "Tier1_Score": "1.0"
    },
    {
     "AI_Recommendation": "Segregate the affected lot. Rework the cracked seams and re-inspect each unit.",
@@ -242,15 +222,10 @@
     "SPS_ID": "T-1002",
     "Similarity_Percent": "100%",
     "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "PASS",
     "Status_Code": "SUCCESS_HISTORICAL",
     "Supplier": "Acme Fabrication",
-    "Tier1_Score": "1.0",
-    "Tier2_Score": ""
+    "Tier1_Score": "1.0"
    },
    {
     "AI_Recommendation": "Reprint the carton labels and re-apply them before dispatch.",
@@ -275,15 +250,10 @@
     "SPS_ID": "T-1003",
     "Similarity_Percent": "100%",
     "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "PASS",
     "Status_Code": "SUCCESS_HISTORICAL",
     "Supplier": "Northgate Packaging",
-    "Tier1_Score": "1.0",
-    "Tier2_Score": ""
+    "Tier1_Score": "1.0"
    },
    {
     "AI_Recommendation": "No recommendation available.",
@@ -302,21 +272,16 @@
     "No_Recommendation_Reason": "BELOW_THRESHOLD",
     "Part_Number": "0012-43951",
     "Problem_Description": "Hydraulic pump pressure fluctuating during the acceptance run",
-    "Reason": "Best historical match 0.2572 is below the 0.30 threshold across 3 candidate(s). Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS). Tier 2 skipped: no reason codes are configured (SPS_TIER2_REASON_CODES is empty).",
+    "Reason": "Best historical match 0.2572 is below the 0.30 threshold across 3 candidate(s). Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS).",
     "Referenced_Sources": "",
     "Resolution_Source": "NONE",
     "SPS_ID": "T-1004",
     "Similarity_Percent": "",
     "Solution_Rank": "",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "FAIL",
     "Status_Code": "BELOW_CONFIDENCE_THRESHOLD",
     "Supplier": "Acme Fabrication",
-    "Tier1_Score": "0.2572",
-    "Tier2_Score": ""
+    "Tier1_Score": "0.2572"
    },
    {
     "AI_Recommendation": "No recommendation available.",
@@ -335,21 +300,16 @@
     "No_Recommendation_Reason": "NO_HISTORY_FOR_PART",
     "Part_Number": "0099-99999",
     "Problem_Description": "Bracket weld seam cracking observed during incoming inspection",
-    "Reason": "No usable history for part 0099-99999: 0 row(s) in scope out of 5 stored. Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS). Tier 2 skipped: no reason codes are configured (SPS_TIER2_REASON_CODES is empty).",
+    "Reason": "No usable history for part 0099-99999: 0 row(s) in scope out of 5 stored. Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS).",
     "Referenced_Sources": "",
     "Resolution_Source": "NONE",
     "SPS_ID": "T-1005",
     "Similarity_Percent": "",
     "Solution_Rank": "",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "FAIL",
     "Status_Code": "NO_MATCHES",
     "Supplier": "Unknown Supplier",
-    "Tier1_Score": "",
-    "Tier2_Score": ""
+    "Tier1_Score": ""
    },
    {
     "AI_Recommendation": "No recommendation available.",
@@ -368,21 +328,16 @@
     "No_Recommendation_Reason": "NO_PART_NUMBER",
     "Part_Number": "",
     "Problem_Description": "Bracket weld seam cracking observed during incoming inspection",
-    "Reason": "Part number is missing or blank. Tier 2 skipped: no reason codes are configured (SPS_TIER2_REASON_CODES is empty).",
+    "Reason": "Part number is missing or blank.",
     "Referenced_Sources": "",
     "Resolution_Source": "NONE",
     "SPS_ID": "T-1006",
     "Similarity_Percent": "",
     "Solution_Rank": "",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": "",
     "Status": "FAIL",
     "Status_Code": "NO_MATCHES",
     "Supplier": "Acme Fabrication",
-    "Tier1_Score": "",
-    "Tier2_Score": ""
+    "Tier1_Score": ""
    }
   ]
  },
@@ -827,11 +782,7 @@
     "Referenced_Sources": "SPS-1001",
     "Resolution_Source": "HISTORICAL_DATA",
     "Similarity_Percent": "100%",
-    "Solution_Rank": "1",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": ""
+    "Solution_Rank": "1"
    }
   ],
   "status": [
@@ -862,17 +813,13 @@
     "Referenced_Sources": "",
     "Resolution_Source": "NONE",
     "Similarity_Percent": "",
-    "Solution_Rank": "",
-    "Standard_Document": "",
-    "Standard_Match_Percent": "",
-    "Standard_Section": "",
-    "Standard_Section_Text": ""
+    "Solution_Rank": ""
    }
   ],
   "status": [
    {
     "Embedding_Model": "",
-    "Reason": "No usable history for part 0099-99999: 0 row(s) in scope out of 5 stored. Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS). Tier 2 skipped: no reason codes are configured (SPS_TIER2_REASON_CODES is empty).",
+    "Reason": "No usable history for part 0099-99999: 0 row(s) in scope out of 5 stored. Matched on the part number only: no commodity groups file is configured (SPS_COMMODITY_GROUPS).",
     "Status": "FAIL",
     "Status_Code": "NO_MATCHES"
    }

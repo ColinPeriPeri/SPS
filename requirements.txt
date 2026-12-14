@@ -26,7 +26,7 @@ jiter>=0.4.0,<0.17
 # and a numpy 2 wheel is new native code. Verify with `python -c "import numpy"`
 # on that machine before moving the pin.
 numpy>=1.26,<2                   # cosine ranking via matmul
-pydantic==2.8.2                  # response schemas: intent scorer, Tier-2 Actor/Judge
+pydantic==2.8.2                  # response schemas: the intent scorer (0250, out of scope, also used them)
 
 # --- Excel I/O ---------------------------------------------------------------
 openpyxl==3.1.5                  # reads .xlsx input; writes every workbook

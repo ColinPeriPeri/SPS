@@ -168,6 +168,11 @@ run. Same point as `case04` above, for the same reason.
 
 ## Demo 0250 standards
 
+> **0250 is no longer part of the scope.** The three demo standards stay in
+> `0250_docs/`, but nothing reads them; this section is commented out in the
+> source of this file.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the demo standards section.
 `0250_docs/` holds three invented engineering standards, so Tier 2 can be
 exercised before a real document is loaded. They are ordinary Word files:
 the script that generated them needed python-docx and went with it, so edit
@@ -197,6 +202,7 @@ from. Your Azure deployment will produce a different distribution --
 | hydraulic pump pressure (`case04`) | — nothing covers it — | 0.5944 |
 
 That last row is why that encoder's Tier-2 gate was 0.62.
+END 0250 OUT OF SCOPE -->
 
 ## Adding your own
 

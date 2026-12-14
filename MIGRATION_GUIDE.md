@@ -1,5 +1,10 @@
 # Migration guide — standing this up on a fresh Windows laptop
 
+> **0250 is no longer part of the scope.** Tier 2 — the 0250 engineering
+> standards — is commented out in the code, and so are the steps and rows of
+> this guide that set it up. Search the source for `0250 OUT OF SCOPE` to
+> find them.
+
 Copy-paste, top to bottom, in a **Command Prompt** (`cmd.exe`) opened in the
 folder you want the project in. About five minutes, most of it `pip install`.
 
@@ -55,8 +60,11 @@ that will tell you whether the shipped thresholds suit your deployment
 | Git | `git --version` | Or download the repo as a zip. |
 | Network to `pypi.org` | | That is the whole list. No model download, no PyTorch index. |
 | Your Azure OpenAI endpoint and keys | | **Required.** Two deployments: one chat, one embedding. There is no local encoder, so nothing resolves without these. See [step 5](#5-configure-env). |
-| Your 0250 standards as `.docx` | | Optional. Tier 2 is skipped entirely if the folder is empty — see [step 10](#10-load-the-0250-standards-tier-2). |
 | Your commodity groups as `.csv` or `.xlsx` | | Optional. Without it a ticket is matched on its own part number only — see [step 11](#11-commodity-families-and-the-history-store). |
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the standards Tier 2 read.
+| Your 0250 standards as `.docx` | | Optional. Tier 2 is skipped entirely if the folder is empty — see [step 10](#10-load-the-0250-standards-tier-2). |
+END 0250 OUT OF SCOPE -->
 
 No admin rights, no database, no service to install. The whole thing is a
 Python process the UiPath Performer invokes per ticket.
@@ -158,7 +166,9 @@ and **exit 2** — alert a human, do not retry, because no number of retries
 produces an API key. A transient failure (network, timeout, throttling) is
 `INFRASTRUCTURE_ERROR` with **exit 1** instead, which is worth retrying.
 
-### Chat (the intent scorer, and Tier 2's Actor and Judge) — required
+### Chat (the intent scorer) — required
+
+<!-- 0250 OUT OF SCOPE: this deployment also served Tier 2's Actor and Judge. -->
 
 | Variable | Value |
 |---|---|
@@ -171,19 +181,22 @@ it is the first GA version with `json_schema` structured outputs. Older versions
 silently fall back to JSON mode plus client-side validation, which works but is
 weaker.
 
-### Thresholds — all three are guesses
+### Thresholds — both are guesses
 
 | Setting | Default | |
 |---|---|---|
 | `AZURE_EMBEDDING_THRESHOLD` | 0.30 | Tier 1's cosine: which records the intent scorer gets to read. Deliberately low |
 | `SPS_INTENT_THRESHOLD` | 0.75 | Tier 1's decision: how sure the scorer must be that a record asks the same thing |
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2's cosine gate.
 | `TIER2_AZURE_THRESHOLD` | 0.35 | Tier 2's cosine gate |
+END 0250 OUT OF SCOPE -->
 
 **None has been measured against a real deployment.** The measured pair from
 the local encoder (0.89 / 0.62) left with it.
 
-[Step 7](#7-check-the-azure-deployment) gives a first reading of the two cosine
-gates in about ten seconds; [step 9](#9-run-the-batch-evaluator) turns it into a
+[Step 7](#7-check-the-azure-deployment) gives a first reading of the cosine
+gate in about ten seconds; [step 9](#9-run-the-batch-evaluator) turns it into a
 distribution.
 
 ---
@@ -223,13 +236,20 @@ sits somewhere other than the working directory or the project root. Everything
 below it will then report missing credentials no matter what you typed.
 
 It goes on to check reachability, vector dimension, unit length and batch
-ordering, then scores real SPS text against both cosine gates and ends with a
+ordering, then scores real SPS text against the cosine gate and ends with a
 suggested range:
 
+```
+  Suggested gates from this run: Tier 1 between 0.1xxx and 0.8xxx (nearer the low
+  end: it is a recall filter).
+```
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the Tier-2 half of check's suggestion.
 ```
   Suggested gates from this run: Tier 1 between 0.1xxx and 0.8xxx,
   Tier 2 between 0.2xxx and 0.7xxx.
 ```
+END 0250 OUT OF SCOPE -->
 
 Two checks matter more than the rest. **"unrelated record is blocked by the 0.30
 gate"** — if that FAILS the gate admits everything and is not a gate, which
@@ -277,8 +297,8 @@ a working embedding deployment.
 
 ## 9. Run the batch evaluator
 
-This is the tool for calibrating `AZURE_EMBEDDING_THRESHOLD` and
-`TIER2_AZURE_THRESHOLD` — the two cosine gates, neither of which has ever been
+This is the tool for calibrating `AZURE_EMBEDDING_THRESHOLD`<!-- 0250 OUT OF SCOPE: and
+`TIER2_AZURE_THRESHOLD` --> — the cosine gate, which has never been
 measured against a real deployment. (It reports the cosine, not the intent
 score, so for `SPS_INTENT_THRESHOLD` it shows only the verdict on each case, in
 `Status`.)
@@ -358,8 +378,10 @@ have matched? — sort by score, and the threshold goes in the gap: above every
 case you judged wrong, below every case you judged right. If there is no gap,
 the threshold is not the problem and no value will save it.
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): Tier 2's score column.
 `Tier2_Score` does the same job for Tier 2, and is populated only on the rows
 where Tier 2 actually ran.
+END 0250 OUT OF SCOPE -->
 
 Two things to watch for:
 
@@ -367,15 +389,18 @@ Two things to watch for:
   is only one encoder now — so anything else means a row took a path you did not
   intend, and a distribution pooled across two embedding spaces describes
   neither. The digest prints a `WARNING` if it happens.
-- Set the number in `.env`, not in code:
-  `AZURE_EMBEDDING_THRESHOLD` for Tier 1, `TIER2_AZURE_THRESHOLD` for Tier 2.
-  `SPS_CONFIDENCE_THRESHOLD` and `SPS_TIER2_THRESHOLD` take precedence over
-  them, one per tier.
+- Set the number in `.env`, not in code: `AZURE_EMBEDDING_THRESHOLD`, which
+  `SPS_CONFIDENCE_THRESHOLD` takes precedence over.<!-- 0250 OUT OF SCOPE: `TIER2_AZURE_THRESHOLD` for Tier 2,
+  which `SPS_TIER2_THRESHOLD` took precedence over. -->
 
 ---
 
 ## 10. Load the 0250 standards (Tier 2)
 
+> **0250 is no longer part of the scope.** This step is commented out in the
+> source of this guide; go on to step 11.
+
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the whole of step 10.
 Tier 2 answers from the engineering standards when the historical records
 produce nothing usable. **It is optional and it ships switched off**, in the
 sense that `data\0250_docs\` is empty and an empty folder means Tier 2 never
@@ -435,6 +460,7 @@ Three things to check before you trust it:
   is not read — nor are tracked insertions not yet accepted — and documents
   built from a template sometimes wrap whole sections in one. If a section you
   expect never appears in a citation, that is the first thing to look for.
+END 0250 OUT OF SCOPE -->
 
 ---
 
@@ -522,8 +548,8 @@ without opening a workbook.
 `run_ingest.cmd` uses the same three: 0 the store is up to date, 1 retry (it
 resumes), 2 a person has to fix the file or the settings.
 
-Within exit 0, branch on `Status_Code`: `SUCCESS_HISTORICAL` and
-`SUCCESS_0250_DOC` go to admin review, `NO_MATCHES` to Master Data,
+Within exit 0, branch on `Status_Code`: `SUCCESS_HISTORICAL`<!-- 0250 OUT OF SCOPE: and
+`SUCCESS_0250_DOC` --> goes to admin review, `NO_MATCHES` to Master Data,
 `BELOW_CONFIDENCE_THRESHOLD` to a Reliability Engineer, `LLM_AUDIT_REJECTED` to
 a human reviewer, and `INVALID_INPUT` faults the item.
 
@@ -555,11 +581,7 @@ unambiguous.
 | `INFRASTRUCTURE_ERROR`, exit **1**, on every ticket | The deployment name is wrong, or the endpoint is unreachable | Run `python sps.py check` — it isolates reachability from configuration |
 | Everything is gated, nothing resolves | 0.30 is a guess and may be far from right for your deployment | `python sps.py check` suggests a range; set `SPS_CONFIDENCE_THRESHOLD` |
 | Nothing is gated, everything resolves | Same, in the other direction — likely an `ada-002` deployment, where even unrelated text scores above 0.7 | Same check. If the "unrelated record is blocked" line FAILS, raise the threshold |
-| Tier 2 never runs | `data\0250_docs\` holds no `.docx` | Expected until the standards are loaded. Check with `dir data\0250_docs\*.docx` |
-| A 0250 document is ignored | It is a legacy `.doc`, or a `~$` lock file | The warning names it. Re-save as `.docx`; close the document if Word has it open |
-| Every 0250 citation is just the filename | The document's section titles are bold body text, not `Heading 2` | Apply Word's heading styles, then delete `data\0250_docs\0250_cache_*.npz` |
-| Tier 2 finds nothing on a defect you know is covered | 0.35 is a guess derived from another guess | Run the batch evaluator and read `Tier2_Score`, then set `SPS_TIER2_THRESHOLD` |
-| Most tickets come back `LLM_AUDIT_REJECTED` | In Tier 1, the intent scorer found no record asking the same question (`No_Recommendation_Reason` `INTENT_BELOW_THRESHOLD`); in Tier 2, the gates or the Judge refused the drafts | Read `No_Recommendation_Reason` and `Matched_Solutions` in the bulk sheet. For Tier 2, extend `KNOWN_TRACKING_PREFIXES` in `sps.py` ("The deterministic gates") with your own systems |
+| Most tickets come back `LLM_AUDIT_REJECTED` | In Tier 1, the intent scorer found no record asking the same question (`No_Recommendation_Reason` `INTENT_BELOW_THRESHOLD`)<!-- 0250 OUT OF SCOPE: ; in Tier 2, the gates or the Judge refused the drafts --> | Read `No_Recommendation_Reason` and `Matched_Solutions` in the bulk sheet.<!-- 0250 OUT OF SCOPE: For Tier 2, extend `KNOWN_TRACKING_PREFIXES` in `sps.py` ("The deterministic gates") with your own systems --> |
 | `SETTING='value' is not a number`, exit **2** | A numeric setting in `.env` (a threshold, a timeout, `SPS_INTENT_TOP_K`) holds something that is not a number | Fix the value the message names. It used to surface as an unhandled error with exit 1, retried forever |
 | `pytest` reports anything skipped | A test skipped itself, which none should | Treat it as a failure and read the reason (`python -m pytest -rs`) |
 | `Reason` says `Matched on the part number only: …` | No groups file configured, or this ticket's code is not usable in it — the sentence says which | Set `SPS_COMMODITY_GROUPS` or pass the file as the wrapper's fourth argument, or fix the file as the sentence describes |
@@ -569,10 +591,17 @@ unambiguous.
 | `History store … cannot be used …; reading the history without one` | Neither the store folder nor `%LOCALAPPDATA%` is writable | Set `SPS_HISTORY_STORE_DIR` to a writable local folder. Tickets still resolve meanwhile, but embed their whole family each time |
 | The first ticket after an export is slow | The store is embedding that family's new records | Run `scripts\run_ingest.cmd` after each export |
 
+<!-- 0250 OUT OF SCOPE (no longer part of the scope): the troubleshooting rows for Tier 2.
+| Tier 2 never runs | `data\0250_docs\` holds no `.docx` | Expected until the standards are loaded. Check with `dir data\0250_docs\*.docx` |
+| A 0250 document is ignored | It is a legacy `.doc`, or a `~$` lock file | The warning names it. Re-save as `.docx`; close the document if Word has it open |
+| Every 0250 citation is just the filename | The document's section titles are bold body text, not `Heading 2` | Apply Word's heading styles, then delete `data\0250_docs\0250_cache_*.npz` |
+| Tier 2 finds nothing on a defect you know is covered | 0.35 is a guess derived from another guess | Run the batch evaluator and read `Tier2_Score`, then set `SPS_TIER2_THRESHOLD` |
+END 0250 OUT OF SCOPE -->
+
 ---
 
 ## What to read next
 
 - [`README.md`](README.md) — architecture, the constrained-RAG contract, measured
-  latency, and what each of the three thresholds decides.
+  latency, and what each of the thresholds decides.
 - [`.env.example`](.env.example) — every setting, with the reasoning inline.
